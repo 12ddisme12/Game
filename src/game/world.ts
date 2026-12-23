@@ -1,3 +1,4 @@
+import { createLoiGiaRig } from './loiGia.js';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -204,6 +205,17 @@ export function isBlockedArea(x: number, z: number): boolean {
   // Vô Song sword dais center
   if (Math.hypot(x + 52.0, z + 16.0) < 2.8) return true;
   return false;
+}
+
+function createPlayerRig(
+  clan: ClanInfo,
+  options: Parameters<typeof createMartialArtistRig>[0],
+  textures: Parameters<typeof createMartialArtistRig>[1],
+): CharacterRig {
+  if (clan.id === 'loi-gia' && options.outfitStyle === 'warrior') {
+    return createLoiGiaRig(options, textures);
+  }
+  return createMartialArtistRig(options, textures);
 }
 
 export class KiemHanhWorld {
@@ -1138,7 +1150,7 @@ export class KiemHanhWorld {
       this.customGlbRig.setRealmColor(realm.auraColor, true);
       return;
     }
-    this.localRig = createMartialArtistRig(
+    this.localRig = createPlayerRig(clan,
       {
         robeColor: clan.robeColor,
         trimColor: clan.trimColor,
@@ -1558,7 +1570,7 @@ export class KiemHanhWorld {
         existing.data.isFemale !== p.isFemale;
       if (needsRebuild) {
         this.scene.remove(existing.rig.root);
-        const rig = createMartialArtistRig(
+        const rig = createPlayerRig(clan,
           {
             robeColor: clan.robeColor,
             trimColor: clan.trimColor,
@@ -1582,7 +1594,7 @@ export class KiemHanhWorld {
       existing.tyaw = p.yaw;
       return;
     }
-    const rig = createMartialArtistRig(
+    const rig = createPlayerRig(clan,
       {
         robeColor: clan.robeColor,
         trimColor: clan.trimColor,
