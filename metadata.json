@@ -1,0 +1,6 @@
+{
+  "name": "ThieuNienKiemHanhOnline",
+  "description": "Không gian kiếm hiệp 3D trực tuyến lấy cảm hứng từ cốt truyện Thiếu Niên Ca Hành và trải nghiệm tĩnh tâm An Tự Duyên.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,94 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Playfair Display", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --color-ink: #0b101b;
+  --color-ink-surface: rgba(13, 19, 32, 0.88);
+  --color-parchment: #f3ede0;
+  --color-parchment-muted: #b9b1a1;
+  --color-gold: #d9a84e;
+  --color-gold-bright: #f0c975;
+  --color-cinnabar: #b83a2d;
+  --color-jade: #5a9e8f;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background-color: #0b101b;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.hud-panel {
+  background-color: rgba(12, 18, 30, 0.88);
+  border: 1px solid rgba(217, 168, 78, 0.22);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+.hud-divider {
+  border-color: rgba(243, 237, 224, 0.12);
+}
+
+/* Custom sleek dark scrollbar inside drawers */
+.scroll-ink::-webkit-scrollbar {
+  width: 6px;
+}
+.scroll-ink::-webkit-scrollbar-track {
+  background: transparent;
+}
+.scroll-ink::-webkit-scrollbar-thumb {
+  background: rgba(217, 168, 78, 0.28);
+  border-radius: 999px;
+}
+.scroll-ink::-webkit-scrollbar-thumb:hover {
+  background: rgba(217, 168, 78, 0.48);
+}
+
+/* Subtle transition helpers */
+@keyframes float-up-fade {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  15% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  85% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+.toast-enter {
+  animation: float-up-fade 3.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast-enter {
+    animation: none;
+  }
+}
