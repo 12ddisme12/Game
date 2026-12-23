@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
   Backpack,
+  LogOut,
   Compass,
   GitBranch,
   GraduationCap,
@@ -81,6 +82,7 @@ interface MmorpgHudProps {
   chatLines: ChatLine[];
   timeOfDay: TimeOfDay;
   muted: boolean;
+  onLogout: () => void;
   onOpenDrawer: (kind: DrawerKind) => void;
   onAttack: () => void;
   onCastSkill: (skill: SkillDef, isMasterSkill?: boolean) => void;
@@ -122,6 +124,7 @@ export function MmorpgHud({
   chatLines,
   timeOfDay,
   muted,
+  onLogout,
   onOpenDrawer,
   onAttack,
   onCastSkill,
@@ -276,6 +279,7 @@ export function MmorpgHud({
             <HudIconBtn icon={GitBranch} title="Kinh mạch" onClick={() => onOpenDrawer('meridian')} />
             <HudIconBtn icon={GraduationCap} title="Bái sư & Truyền võ công" onClick={() => onOpenDrawer('master')} highlight={!master} />
             <HudIconBtn icon={Users} title="Gia tộc / Hiệp danh" onClick={() => onOpenDrawer('clan')} />
+            <HudIconBtn icon={LogOut} title="Đăng xuất" onClick={onLogout} />
             <HudIconBtn icon={ScrollText} title="Bảng lời nguyện" onClick={() => onOpenDrawer('wishes')} />
             <button
               type="button"

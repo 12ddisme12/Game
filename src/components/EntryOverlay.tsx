@@ -19,6 +19,8 @@ export interface CharacterChoice {
 }
 
 interface EntryOverlayProps {
+  accountName: string;
+  onLogout: () => void;
   defaultName: string;
   defaultClan: ClanId;
   defaultGender: GenderType;
@@ -29,6 +31,8 @@ interface EntryOverlayProps {
 }
 
 export function EntryOverlay({
+  accountName,
+  onLogout,
   defaultName,
   defaultClan,
   defaultGender,
@@ -77,6 +81,10 @@ export function EntryOverlay({
         onSubmit={handleSubmit}
         className="relative z-10 w-full max-w-3xl max-h-[94vh] overflow-y-auto scroll-ink rounded-2xl p-5 md:p-6 text-[#fff6e3] bg-[#121926]/88 border-2 border-[#e5b553]/85 shadow-[0_22px_58px_rgba(6,12,24,0.72)]"
       >
+        <div className="flex justify-between items-center mb-3 text-sm">
+          <span>{accountName}</span>
+          <button type="button" className="cursor-pointer text-[#ffcf88] hover:underline" onClick={onLogout}>Đăng xuất</button>
+        </div>
         <div className="flex flex-col sm:flex-row items-center gap-4 pb-3.5 mb-3.5 border-b border-[#e5b553]/30">
           <div className="relative w-18 h-18 sm:w-22 sm:h-22 rounded-xl overflow-hidden border-2 border-[#f2c65e] shrink-0 shadow-[0_8px_24px_rgba(0,0,0,0.5)]">
             <img

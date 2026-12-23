@@ -1,3 +1,4 @@
+import { installAuth } from './auth.ts';
 import http from 'http';
 import fs from 'fs';
 import path from 'path';
@@ -175,6 +176,7 @@ async function startServer() {
   const app = express();
   app.use(express.json({ limit: '32kb' }));
 
+  const auth = installAuth(app);
   const onlinePlayers = new Map<string, OnlinePlayerSnapshot>();
   const socketsById = new Map<string, WebSocket>();
 
@@ -182,7 +184,8 @@ async function startServer() {
     res.json({ ok: true, online: onlinePlayers.size });
   });
 
-  app.get('/api/world', (_req, res) => {
+  app.get('/api/world', (req, res) => {
+    if (!auth.authorized(req)) return res.sendStatus(401);
     res.json({
       incenseCount: worldState.incenseCount,
       bellChimes: worldState.bellChimes,
@@ -205,7 +208,12 @@ async function startServer() {
     }
   }
 
-  wss.on('connection', (ws) => {
+  wss.on('connection', (ws, req) => {
+    if (!auth.authorized(req)) {
+      ws.close(4001, 'Login required');
+      return;
+    }
+    auth.bind(ws, req);
     const playerId = crypto.randomBytes(8).toString('hex');
     socketsById.set(playerId, ws);
 

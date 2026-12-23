@@ -95,9 +95,9 @@ function starterGear(): Partial<Record<EquipSlot, GearItem>> {
   };
 }
 
-function loadCharacter(): SavedCharacter {
+function loadCharacter(storageKey: string): SavedCharacter {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('tnkh_profile_v2');
+    const raw = localStorage.getItem(storageKey);
     if (raw) {
       const p = JSON.parse(raw) as Partial<SavedCharacter>;
       const resolvedClan = getClan(resolveClanId(p.clan));
@@ -142,16 +142,39 @@ function loadCharacter(): SavedCharacter {
   };
 }
 
-function saveCharacter(c: SavedCharacter) {
+function saveCharacter(storageKey: string, c: SavedCharacter) {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(c));
+    localStorage.setItem(storageKey, JSON.stringify(c));
   } catch {
     // ignore
   }
 }
 
-export default function App() {
-  const initial = useMemo(() => loadCharacter(), []);
+interface GameProps {
+  account: { id: string; name: string };
+  onLogout: () => void;
+}
+
+function prepareSave(storageKey: string) {
+  try {
+    if (localStorage.getItem(storageKey)) return;
+    const legacy = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('tnkh_profile_v2');
+    if (legacy && !localStorage.getItem('tnkh_migrated') &&
+        window.confirm('Máy này có nhân vật từ phiên bản trước. Bạn muốn nhận nhân vật đó vào tài khoản hiện tại?')) {
+      localStorage.setItem(storageKey, legacy);
+      localStorage.setItem('tnkh_migrated', storageKey);
+    }
+  } catch {
+    // Storage may be disabled in a private browsing session.
+  }
+}
+
+export default function App({ account, onLogout }: GameProps) {
+  const storageKey = STORAGE_KEY + ':' + account.id;
+  const [initial] = useState(() => {
+    prepareSave(storageKey);
+    return loadCharacter(storageKey);
+  });
   const canvasMountRef = useRef<HTMLDivElement | null>(null);
   const worldRef = useRef<KiemHanhWorld | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
@@ -305,7 +328,7 @@ export default function App() {
   // Persist character snapshot cleanly
   useEffect(() => {
     if (!entered) return;
-    saveCharacter({
+    saveCharacter(storageKey, {
       name: heroName,
       clan: clan.id,
       gender,
@@ -323,6 +346,7 @@ export default function App() {
       claimedQuests,
     });
   }, [
+    storageKey,
     claimedQuests,
     clan.id,
     entered,
@@ -561,7 +585,11 @@ export default function App() {
         }
       };
 
-      ws.onclose = () => {
+      ws.onclose = (event) => {
+        if (!unmounted && event.code === 4001) {
+          location.reload();
+          return;
+        }
         if (!unmounted) reconnectRef.current = window.setTimeout(connect, 2500);
       };
     };
@@ -935,6 +963,8 @@ export default function App() {
       {/* Entry Screen */}
       {!entered && (
         <EntryOverlay
+          accountName={account.name}
+          onLogout={onLogout}
           defaultName={heroName}
           defaultClan={clan.id}
           defaultGender={gender}
@@ -988,6 +1018,7 @@ export default function App() {
             chatLines={chatLines}
             timeOfDay={timeOfDay}
             muted={muted}
+            onLogout={onLogout}
             onOpenDrawer={(k) => setDrawer(k)}
             onAttack={handleAttack}
             onCastSkill={handleCastSkill}
