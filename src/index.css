@@ -92,3 +92,47 @@ body,
     animation: none;
   }
 }
+
+.entry-layout {
+  width: min(100%, 48rem);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  border: 1px solid #c3a572;
+  box-shadow: 0 22px 65px #020c16bd;
+  border-radius: 16px;
+  overflow: hidden;
+}
+.clan-art { display: none; }
+.entry-form, .hud-panel {
+  background: linear-gradient(125deg, #123139f5, #0b1926f5 58%, #101524f5);
+  border: 1px solid #c4a56b80;
+  box-shadow: inset 0 0 0 3px #091823, inset 0 0 0 4px #dcb87326, 0 8px 28px #03101766;
+}
+.entry-form { border: 0; border-radius: 0; }
+.entry-form button[aria-pressed="true"] {
+  background: linear-gradient(115deg, #34584e, #143536);
+  border-color: #f2d79e;
+  box-shadow: inset 3px 0 #f2d79e;
+}
+.entry-form button[type="submit"] {
+  background: linear-gradient(#ffe4a9, #d6a859);
+  border-radius: 3px 14px;
+}
+.entry-form button:focus-visible, .hud-panel button:focus-visible {
+  outline: 2px solid #9aefdc;
+  outline-offset: 2px;
+}
+@media (min-width: 1024px) {
+  .entry-layout { width: min(100%, 76rem); grid-template-columns: 38% 62%; }
+  .clan-art { display: block; position: relative; border-right: 1px solid #c3a572; }
+  .clan-art img { position: absolute; width: 100%; height: 100%; object-fit: cover; }
+  .clan-art div {
+    position: absolute;
+    inset: auto 0 0;
+    padding: 6rem 1.75rem 2rem;
+    background: linear-gradient(transparent, #071826f5);
+    color: #ffe6ae;
+  }
+  .clan-art h2 { font-size: 2.3rem; line-height: 1.25; }
+  .clan-art p { color: #c6ecdf; margin-top: .5rem; }
+}

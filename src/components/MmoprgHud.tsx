@@ -21,6 +21,7 @@ import {
 import { getClanPortrait } from '../assets/art.ts';
 import type {
   ClanInfo,
+  GenderType,
   MasterNpc,
   QuestDef,
   RealmInfo,
@@ -54,6 +55,7 @@ export interface ChatLine {
 interface MmorpgHudProps {
   heroName: string;
   clan: ClanInfo;
+  gender: GenderType;
   weapon: WeaponType;
   master: MasterNpc | null;
   masterSkillLevel: number;
@@ -95,6 +97,7 @@ interface MmorpgHudProps {
 export function MmorpgHud({
   heroName,
   clan,
+  gender,
   weapon,
   master,
   masterSkillLevel,
@@ -165,7 +168,7 @@ export function MmorpgHud({
             title="Đổi gia tộc / hiệp danh / nạp model 3D .glb"
           >
             <img
-              src={getClanPortrait(clan.id)}
+              src={getClanPortrait(clan.id, gender)}
               alt={clan.shortName}
               referrerPolicy="no-referrer"
               className="w-full h-full object-cover object-top rounded-[10px]"

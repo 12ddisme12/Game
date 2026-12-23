@@ -4,18 +4,14 @@ import clanLoiGia from './images/clan_loi_gia_1797931987020.jpg';
 import clanTuyetNguyet from './images/clan_tuyet_nguyet_1797931986192.jpg';
 import clanAmHa from './images/clan_am_ha_1797931988530.jpg';
 import clanDuongOn from './images/clan_duong_on_1797931989147.jpg';
-import type { ClanId } from '../shared/lore.ts';
+import type { ClanId, GenderType } from '../shared/lore.ts';
 
 export const HERO_SPLASH_ART = wuxiaHeroSplash;
 
-export const CLAN_PORTRAITS: Record<ClanId, string> = {
-  'tieu-thi': clanTieuThi,
-  'loi-gia': clanLoiGia,
-  'tuyet-nguyet': clanTuyetNguyet,
-  'am-ha': clanAmHa,
-  'duong-mon': clanDuongOn,
-  'on-gia': clanDuongOn,
-};
+const portraits = import.meta.glob<string>('./portraits/*.webp', {
+  eager: true,
+  import: 'default',
+});
 
 export const MASTER_PORTRAITS: Record<string, string> = {
   'tieu-sat': clanTieuThi,
@@ -28,8 +24,8 @@ export const MASTER_PORTRAITS: Record<string, string> = {
   'to-mo-vu': clanAmHa,
 };
 
-export function getClanPortrait(clanId: ClanId): string {
-  return CLAN_PORTRAITS[clanId] ?? clanTieuThi;
+export function getClanPortrait(clanId: ClanId, gender: GenderType): string {
+  return portraits[`./portraits/${clanId}-${gender}.webp`] ?? clanTieuThi;
 }
 
 export function getMasterPortrait(masterId: string): string {

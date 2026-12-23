@@ -961,6 +961,7 @@ export default function App() {
           <MmorpgHud
             heroName={heroName}
             clan={clan}
+            gender={gender}
             weapon={weapon}
             master={master}
             masterSkillLevel={masterSkillLevel}

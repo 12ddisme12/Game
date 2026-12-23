@@ -746,7 +746,7 @@ export function RpgDrawers({
                       }`}
                     >
                       <img
-                        src={getClanPortrait(c.id)}
+                        src={getClanPortrait(c.id, draftGender)}
                         alt={c.shortName}
                         referrerPolicy="no-referrer"
                         className="w-11 h-11 rounded-md object-cover object-top shrink-0 border border-[#d9a84e]/40"

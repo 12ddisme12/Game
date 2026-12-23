@@ -332,6 +332,12 @@ export function createJadePondWater(radius: number): JadePondSystem {
         vec3 col = mix(deep, shallow, smoothstep(0.1, 0.95, r));
         col += sheen * (pow(max(ripple, 0.0001), 4.0) * 0.22 + wave * 0.05);
 
+        // Broken bands of reflected sky and two travelling shore ripples.
+        float fold = sin(vWorldPos.z * 7.0 + ripple * 1.7 + uTime);
+        float glint = smoothstep(0.84, 1.0, fold) * smoothstep(0.12, 0.84, ripple);
+        float foam = smoothstep(0.88, 1.0, sin(r * 94.0 - uTime * 2.1 + ripple));
+        col += vec3(0.52, 0.92, 0.87) * (glint * 0.42 + foam * smoothstep(0.68, 1.0, r) * 0.26);
+
         // Soft shoreline foam rim
         col = mix(col, vec3(0.75, 0.86, 0.9), smoothstep(0.92, 1.0, r) * 0.45);
         gl_FragColor = vec4(col, 0.93);

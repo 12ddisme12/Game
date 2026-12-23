@@ -144,12 +144,13 @@ interface EnemyRuntime {
   alive: boolean;
   respawnAt: number;
   attackCooldown: number;
+  attackUntil: number;
   hitFlashUntil: number;
   homeAngle: number;
 }
 
 interface VfxItem {
-  obj: THREE.Object3D;
+  obj: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
   kind: 'ring' | 'projectile' | 'sword' | 'slash' | 'pillar';
   age: number;
   life: number;
@@ -866,6 +867,7 @@ export class KiemHanhWorld {
     for (const m of MASTERS) {
       const rig = createMartialArtistRig(
         {
+          role: 'master',
           robeColor: m.robeColor,
           trimColor: m.trimColor,
           weapon: m.weapon,
@@ -889,6 +891,7 @@ export class KiemHanhWorld {
     for (const def of MONSTER_SPAWNS) {
       const rig = createMartialArtistRig(
         {
+          role: 'enemy',
           robeColor: def.robeColor,
           trimColor: def.trimColor,
           weapon: def.weapon,
@@ -905,7 +908,7 @@ export class KiemHanhWorld {
         const halo = new THREE.Mesh(
           new THREE.TorusGeometry(0.92, 0.055, 8, 32),
           new THREE.MeshBasicMaterial({
-            color: '#ffb84d',
+            color: def.trimColor,
             transparent: true,
             opacity: 0.78,
             blending: THREE.AdditiveBlending,
@@ -930,6 +933,7 @@ export class KiemHanhWorld {
         alive: true,
         respawnAt: 0,
         attackCooldown: 0.8 + Math.random() * 1.0,
+        attackUntil: 0,
         hitFlashUntil: 0,
         homeAngle: Math.random() * Math.PI * 2,
       });
@@ -1053,7 +1057,7 @@ export class KiemHanhWorld {
       this.hemiLight.groundColor.set('#524436');
       this.hemiLight.intensity = 0.62;
       this.rimLight.color.set('#86b8f0');
-      this.rimLight.intensity = 0.48;
+      this.rimLight.intensity = 0.74;
       this.scene.environmentIntensity = 0.42;
       this.renderer.toneMappingExposure = 0.96;
       this.fog.density = 0.0028;
@@ -1063,8 +1067,8 @@ export class KiemHanhWorld {
       this.hemiLight.color.set('#f0b68c');
       this.hemiLight.groundColor.set('#463228');
       this.hemiLight.intensity = 0.6;
-      this.rimLight.color.set('#ffa366');
-      this.rimLight.intensity = 0.55;
+      this.rimLight.color.set('#baa2ff');
+      this.rimLight.intensity = 0.86;
       this.scene.environmentIntensity = 0.38;
       this.renderer.toneMappingExposure = 0.98;
       this.fog.density = 0.0038;
@@ -1075,7 +1079,7 @@ export class KiemHanhWorld {
       this.hemiLight.groundColor.set('#1e2230');
       this.hemiLight.intensity = 0.55;
       this.rimLight.color.set('#ffbe78');
-      this.rimLight.intensity = 0.6;
+      this.rimLight.intensity = 0.88;
       this.scene.environmentIntensity = 0.32;
       this.renderer.toneMappingExposure = 1.0;
       this.fog.density = 0.0046;
@@ -1305,7 +1309,7 @@ export class KiemHanhWorld {
     if (skill.effect === 'flying-sword') {
       for (const offset of [-0.9, 0, 0.9]) {
         const sw = new THREE.Mesh(
-          new THREE.BoxGeometry(0.14, 0.14, 1.9),
+          new THREE.OctahedronGeometry(1).scale(0.1, 0.055, 1.12),
           new THREE.MeshBasicMaterial({ color: skill.color }),
         );
         sw.position.set(this.localX + offset, 2.0 + Math.abs(offset) * 0.4, this.localZ);
@@ -1327,10 +1331,13 @@ export class KiemHanhWorld {
       }
     } else if (skill.effect === 'fire' || skill.effect === 'dart' || skill.effect === 'poison') {
       const proj = new THREE.Mesh(
-        new THREE.SphereGeometry(skill.effect === 'dart' ? 0.22 : 0.42, 10, 10),
+        skill.effect === 'dart'
+          ? new THREE.OctahedronGeometry(1).scale(0.11, 0.11, 0.58)
+          : new THREE.IcosahedronGeometry(0.36, 1),
         new THREE.MeshBasicMaterial({ color: skill.color }),
       );
       proj.position.set(this.localX, 1.4, this.localZ);
+      proj.lookAt(hitX, 1.3, hitZ);
       this.scene.add(proj);
       this.vfxList.push({
         obj: proj,
@@ -1393,8 +1400,15 @@ export class KiemHanhWorld {
   }
 
   private spawnSlashArcVfx(x: number, z: number, yaw: number, color: string, scale: number, life: number) {
+    const bladeWave = new THREE.RingGeometry(0.82, 1.32, 36, 1, 0, Math.PI * 1.12);
+    const positions = bladeWave.getAttribute('position');
+    for (let i = 0; i <= 36; i++) {
+      const angle = (i / 36) * Math.PI * 1.12;
+      const inner = 1.32 - Math.sin(Math.PI * i / 36) * 0.5;
+      positions.setXY(i, Math.cos(angle) * inner, Math.sin(angle) * inner);
+    }
     const arc = new THREE.Mesh(
-      new THREE.TorusGeometry(1.15, 0.11, 6, 20, Math.PI * 0.9),
+      bladeWave,
       new THREE.MeshBasicMaterial({
         color,
         transparent: true,
@@ -1881,14 +1895,14 @@ export class KiemHanhWorld {
       if (v.kind === 'ring') {
         const s = 0.6 + t * v.maxScale;
         v.obj.scale.setScalar(s);
-        ((v.obj as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity = (1 - t) * 0.9;
+        v.obj.material.opacity = (1 - t) * 0.9;
       } else if (v.kind === 'slash') {
         v.obj.scale.setScalar(0.7 + t * v.maxScale * 0.55);
         v.obj.rotation.y += dt * 7.5;
-        ((v.obj as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity = (1 - t) * 0.95;
+        v.obj.material.opacity = (1 - t) * 0.95;
       } else if (v.kind === 'pillar') {
         v.obj.scale.set(1 + t * 0.45, 0.6 + t * 0.8, 1 + t * 0.45);
-        ((v.obj as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity = (1 - t) * 0.65;
+        v.obj.material.opacity = (1 - t) * 0.65;
       } else {
         v.obj.position.set(
           THREE.MathUtils.lerp(v.sx, v.tx, t),
@@ -1898,6 +1912,8 @@ export class KiemHanhWorld {
       }
       if (v.age >= v.life) {
         this.scene.remove(v.obj);
+        v.obj.geometry.dispose();
+        v.obj.material.dispose();
         this.vfxList.splice(i, 1);
       }
     }
@@ -2107,7 +2123,7 @@ export class KiemHanhWorld {
           e.attackCooldown -= dt;
           if (e.attackCooldown <= 0) {
             e.attackCooldown = e.def.isBoss ? 1.55 : 1.75;
-            e.rig.setPose('sword', this.elapsed, 0);
+            e.attackUntil = this.elapsed + 0.42;
             this.emitFloatText(this.localX, 2.3, this.localZ, `-${e.def.atk}`, 'player-hit');
             this.callbacks.onPlayerDamaged(e.def.atk, e.def.name);
           }
@@ -2124,7 +2140,8 @@ export class KiemHanhWorld {
 
       e.rig.root.position.set(e.x, this.elapsed < e.hitFlashUntil ? 0.12 : 0, e.z);
       e.rig.root.rotation.y = e.yaw;
-      e.rig.setPose(spd > 0.2 ? 'walk' : 'idle', this.elapsed, spd);
+      const pose = this.elapsed < e.attackUntil ? 'sword' : spd > 0.2 ? 'walk' : 'idle';
+      e.rig.setPose(pose, this.elapsed, spd);
     }
   }
 

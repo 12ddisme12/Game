@@ -68,6 +68,7 @@ export function createMartialArtistRig(
     isFemale?: boolean;
     isHero?: boolean;
     isBoss?: boolean;
+    role?: 'master' | 'enemy';
   },
   tex: ProceduralTexturePack,
 ): CharacterRig {
@@ -174,7 +175,7 @@ export function createMartialArtistRig(
     metalness: 0.02,
   });
   const hairMat = new THREE.MeshPhysicalMaterial({
-    color: boss ? '#26141a' : '#12151f',
+    color: boss ? '#26141a' : style === 'celestial' ? '#d9e1f2' : '#12151f',
     roughness: 0.38,
     metalness: 0.18,
     clearcoat: 0.45,
@@ -209,26 +210,31 @@ export function createMartialArtistRig(
     roughness: 0.72,
     metalness: 0.08,
   });
+  const hips: THREE.Group[] = [];
   for (const sx of [-0.115, 0.115]) {
+    const hip = new THREE.Group();
+    hip.position.set(sx, 0.9, 0);
+    hips.push(hip);
+    body.add(hip);
     const leg = new THREE.Mesh(legGeo, style === 'warrior' ? trimMat : bootMat);
-    leg.position.set(sx, 0, 0.01);
+    leg.position.set(0, -0.9, 0.01);
     leg.castShadow = true;
-    body.add(leg);
+    hip.add(leg);
     if (style === 'warrior' || style === 'assassin' || style === 'monk') {
       const thigh = new THREE.Mesh(thighGeo, pantsMat);
-      thigh.position.set(sx, 0.68, 0);
+      thigh.position.set(0, -0.22, 0);
       thigh.castShadow = true;
-      body.add(thigh);
+      hip.add(thigh);
     }
     const toe = new THREE.Mesh(new THREE.SphereGeometry(0.068, 10, 8), bootMat);
     toe.scale.set(0.95, 0.62, 1.55);
-    toe.position.set(sx, 0.045, 0.085);
-    body.add(toe);
+    toe.position.set(0, -0.855, 0.085);
+    hip.add(toe);
     if (style === 'warrior' || style === 'imperial') {
       const kneeCap = new THREE.Mesh(new THREE.SphereGeometry(style === 'warrior' ? 0.07 : 0.055, 8, 8), trimMat);
       kneeCap.scale.set(1.0, 1.15, 0.6);
-      kneeCap.position.set(sx, 0.42, 0.07);
-      body.add(kneeCap);
+      kneeCap.position.set(0, -0.48, 0.07);
+      hip.add(kneeCap);
     }
   }
 
@@ -974,13 +980,78 @@ export function createMartialArtistRig(
     hatRim.position.y = 0.11;
     head.add(hatRim);
   }
+  // Use the silhouette as well as colour to distinguish encounters at a distance.
+  if (options.role === 'enemy') {
+    const visor = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.18, 0.16, 0.094, 16, 1, true, -1.3, 2.6),
+      trimMat,
+    );
+    visor.position.set(0, -0.025, 0.029);
+    head.add(visor);
+    for (const side of [-1, 1]) {
+      const eye = new THREE.Mesh(new THREE.OctahedronGeometry(0.045), qiGlowMat);
+      eye.scale.set(1, 0.28, 0.4);
+      eye.position.set(side * 0.072, -0.012, 0.19);
+      eye.rotation.z = side * 0.24;
+      head.add(eye);
+      if (boss) {
+        const horn = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.52, 6), trimMat);
+        horn.position.set(side * 0.225, 0.255, 0);
+        horn.rotation.z = -side * 0.54;
+        head.add(horn);
+      }
+    }
+  } else if (options.role === 'master') {
+    const moon = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.014, 6, 40), trimMat);
+    moon.position.set(0, 1.8, -0.32);
+    body.add(moon);
+    const seal = new THREE.Mesh(new THREE.OctahedronGeometry(0.074), jadeMat);
+    seal.position.y = 0.38;
+    moon.add(seal);
+  }
+  if (fem && !isMonk) {
+    for (const side of [-1, 1]) {
+      const drop = new THREE.Mesh(new THREE.OctahedronGeometry(0.033), jadeMat);
+      drop.scale.y = 2.3;
+      drop.position.set(side * 0.194, -0.125, 0.07);
+      head.add(drop);
+    }
+  }
   body.add(head);
+
+  // Sash and weapon ornaments share the clan's silk and jade palette.
+  const sash = new THREE.Group();
+  sash.position.set(-0.21, 1.04, 0.145);
+  const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.012, 0.21, 6), ribbonMat);
+  cord.position.y = -0.105;
+  const pendant = new THREE.Mesh(new THREE.TorusGeometry(0.054, 0.018, 6, 14), jadeMat);
+  pendant.position.y = -0.225;
+  sash.add(cord, pendant);
+  body.add(sash);
+  if (options.weapon !== 'beads') {
+    const crest = new THREE.Mesh(new THREE.OctahedronGeometry(0.055), jadeMat);
+    crest.position.set(0, options.weapon === 'staff' ? 1.51 : options.weapon === 'spear' ? 1.65 : 0.15, 0.052);
+    crest.scale.y = 1.65;
+    weaponGroup.add(crest);
+  }
 
   let baseAuraOpacity = 0;
 
   const setPose = (pose: PlayerPose, t: number, speed: number) => {
     body.position.y = 0;
     body.rotation.x = 0;
+    const walking = pose === 'walk' && speed > 0.15;
+    const stride = walking ? Math.sin(t * 9.5) : 0;
+    const swing = pose === 'sword' ? Math.sin(t * 11) : 0;
+    const reach = style === 'warrior' || style === 'assassin' ? 0.44 : 0.28;
+    hips[0].rotation.x = stride * reach;
+    hips[1].rotation.x = -stride * reach;
+    body.rotation.y = stride * 0.1 + swing * 0.42;
+    head.rotation.y = -body.rotation.y * 0.55 + (pose === 'idle' ? Math.sin(t * 0.85) * 0.09 : 0);
+    head.rotation.x = pose === 'bow' ? 0.26 : pose === 'cast' ? -0.14 : 0;
+    sash.rotation.x = -0.18 - Math.abs(stride) * 0.35;
+    sash.rotation.z = Math.sin(t * 2.7) * 0.12 + swing * 0.55 + stride * 0.3;
+    weaponGroup.rotation.z = swing * 0.48 + (pose === 'cast' ? 0.3 : 0);
     leftArm.rotation.x = 0;
     leftArm.rotation.z = 0;
     rightArm.rotation.x = 0;
@@ -1174,6 +1245,14 @@ function makeCurvedRoof(
     tip.rotation.z = cx > 0 ? -0.42 : 0.42;
     tip.rotation.x = cz > 0 ? 0.42 : -0.42;
     g.add(tip);
+    if (ridgeGold) {
+      const bell = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.105, 0.21, 8), goldMat);
+      bell.position.set(cx, height * 0.48 - 0.31, cz);
+      const knot = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.34, 6), fasciaMat);
+      knot.position.y = -0.24;
+      bell.add(knot);
+      g.add(bell);
+    }
   }
 
   // Ornate main ridge beam + twin upturned chiwen dragon finials
@@ -1928,6 +2007,27 @@ export function createPeachTree(tex: ProceduralTexturePack): THREE.Group {
     bMesh.castShadow = true;
     g.add(bMesh);
   }
+
+  // A single instanced layer of buds breaks up the flat edges of the blossom cards.
+  const buds = new THREE.InstancedMesh(
+    new THREE.IcosahedronGeometry(1, 0),
+    new THREE.MeshStandardMaterial({ roughness: 0.82 }),
+    crownCenters.length * 14,
+  );
+  const bud = new THREE.Object3D();
+  crownCenters.forEach(([x, y, z, size], index) => {
+    for (let i = 0; i < 14; i++) {
+      const angle = i * 2.4 + index;
+      const radius = size * (0.22 + (i % 5) * 0.042);
+      bud.position.set(x + Math.cos(angle) * radius, y + Math.sin(angle * 3) * 0.42, z + Math.sin(angle) * radius);
+      bud.scale.set(0.13, 0.07, 0.11);
+      bud.rotation.set(angle, 0, angle);
+      bud.updateMatrix();
+      buds.setMatrixAt(index * 14 + i, bud.matrix);
+      buds.setColorAt(index * 14 + i, new THREE.Color(i % 2 ? '#ffc2ce' : '#f289ac'));
+    }
+  });
+  g.add(buds);
 
   // Crossed airy painted peach blossom cluster cards around each branch tip
   for (const [cx, cy, cz, size] of crownCenters) {
