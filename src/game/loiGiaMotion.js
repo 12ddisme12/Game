@@ -96,34 +96,38 @@ export function rigSurfaces(root, torso, robe, limbs, panels, cape, tail) {
   return { skeleton, simulate };
 }
 
-// One indexed ribbon batch per scalp or ponytail. Each strand tapers independently.
+// Sweep convex locks along each guide. A second, narrower strand follows
+// the outer edge. Vertex color resolves the highlights even at low resolution.
 export function strands(parent, guides) {
   const points = [], colors = [], triangles = [];
-  const segments = 21;
+  const segments = 30;
   const tangent = new T.Vector3();
-  const axis = new T.Vector3(0, 0, 1);
   const side = new T.Vector3();
-  for (const [controls, count, spread] of guides) {
-    for (let i = 0; i < count; i++) {
-      const offset = (i + 0.5) / count - 0.5;
-      const phase = i * 2.39996;
-      const path = new T.CatmullRomCurve3(controls.map(([x,y,z], k) =>
-        new T.Vector3(x + offset * spread * (k ? 1 : 0.24),
-          y + Math.sin(phase + k) * 0.012 + offset * k * 0.015,
-          z + Math.cos(phase) * spread * 0.19)));
-      const base = new T.Color([0x201928, 0x362a40, 0x181422, 0x211d2d, 0x493b4a][i % 5]);
-      for (let j = 0; j <= segments; j++) {
-        const t = j / segments;
+  const columns = 16;
+  for (const [controls, density, spread] of guides) {
+    const path = new T.CatmullRomCurve3(controls.map(p => new T.Vector3(...p)));
+    const base = new T.Color(0x211a2b);
+    const axis = new T.Vector3(0, 0, parent.name === 'Ponytail' ? -1 : 1);
+    for (let lock = 0; lock < 3; lock++) {
+      for (let i = 0; i <= segments; i++) {
+        const t = i / segments;
         const p = path.getPoint(t);
         path.getTangent(t, tangent);
-        const width = spread / count * 1.75 * Math.pow(1 - t, 0.76);
-        side.crossVectors(tangent, axis).normalize().multiplyScalar(width);
-        const sheen = Math.exp(-(((t - 0.32 + 0.035 * Math.cos(phase)) / 0.068) ** 2));
-        const tint = base.clone().multiplyScalar(0.8 + 1.65 * sheen);
-        const n = points.length / 3;
-        points.push(p.x - side.x, p.y - side.y, p.z, p.x + side.x, p.y + side.y, p.z);
-        colors.push(tint.r, tint.g, tint.b, tint.r, tint.g, tint.b);
-        if (j) triangles.push(n-2, n-1, n, n-1, n+1, n);
+        side.crossVectors(tangent,axis).normalize();
+        const shift = lock === 0 ? 0 : (lock === 1 ? .56 : -.63);
+        const width = spread * (lock ? .11 : .82) * Math.pow(1-t,.62) * (.43+Math.sin(t*2.8));
+        for (let j = 0; j <= columns; j++) {
+          const u = j / columns * 2 - 1;
+          const v = p.clone().addScaledVector(side, u * width + shift * spread * Math.sin(t*2.83));
+          v.z += axis.z * (width*.34*(1-u*u) + lock*.002);
+          const glint = Math.exp(-(((t-.3-.048*u+.025*lock)/.093)**2));
+          const fiber = .98 + .24*Math.sin(j*density*.74) + .16*Math.sin(j*3.7);
+          const tint = base.clone().multiplyScalar(fiber * (.82 + 1.67*glint + .37*lock));
+          const n = points.length/3;
+          points.push(v.x,v.y,v.z);
+          colors.push(tint.r,tint.g,tint.b);
+          if (i && j) triangles.push(n-columns-2,n-columns-1,n-1,n-1,n-columns-1,n);
+        }
       }
     }
   }
@@ -133,7 +137,7 @@ export function strands(parent, guides) {
   geometry.setIndex(triangles);
   geometry.computeVertexNormals();
   const material = new T.MeshStandardMaterial({
-    vertexColors: true, side: T.DoubleSide, roughness: 0.49, metalness: 0.12,
+    vertexColors: true, side: T.DoubleSide, roughness: 0.46, metalness: 0.17,
   });
   parent.add(new T.Mesh(geometry, material));
 }

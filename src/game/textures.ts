@@ -19,7 +19,6 @@ export interface ProceduralTexturePack {
   bronzeMetal: THREE.CanvasTexture;
   waterSurface: THREE.CanvasTexture;
   silkPattern: THREE.CanvasTexture;
-  faceMap: THREE.CanvasTexture;
   auraRune: THREE.CanvasTexture;
   petalSprite: THREE.CanvasTexture;
   contactShadow: THREE.CanvasTexture;
@@ -381,111 +380,6 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
   }
   const silkPattern = finalize(new THREE.CanvasTexture(silkC), 1, 1, true);
 
-  // 10. High-resolution painted wuxia hero face texture
-  const [faceC, faceCtx] = makeCanvas(512, 512);
-  faceCtx.fillStyle = '#e2be9e';
-  faceCtx.fillRect(0, 0, 512, 512);
-  // luminous forehead & cheekbone soft highlight
-  const faceLight = faceCtx.createRadialGradient(256, 205, 18, 256, 240, 210);
-  faceLight.addColorStop(0, 'rgba(255, 244, 232, 0.55)');
-  faceLight.addColorStop(0.65, 'rgba(240, 205, 178, 0.08)');
-  faceLight.addColorStop(1, 'rgba(196, 146, 118, 0.34)');
-  faceCtx.fillStyle = faceLight;
-  faceCtx.fillRect(0, 0, 512, 512);
-  // delicate rosy cheek tint
-  for (const bx of [162, 350]) {
-    const blush = faceCtx.createRadialGradient(bx, 304, 8, bx, 304, 58);
-    blush.addColorStop(0, 'rgba(226, 134, 128, 0.28)');
-    blush.addColorStop(1, 'rgba(226, 134, 128, 0)');
-    faceCtx.fillStyle = blush;
-    faceCtx.fillRect(bx - 64, 240, 128, 128);
-  }
-  // sharp sword eyebrows (剑眉)
-  faceCtx.strokeStyle = '#181a24';
-  faceCtx.lineWidth = 7.5;
-  faceCtx.lineCap = 'round';
-  faceCtx.beginPath();
-  faceCtx.moveTo(132, 214);
-  faceCtx.quadraticCurveTo(186, 198, 226, 216);
-  faceCtx.moveTo(380, 214);
-  faceCtx.quadraticCurveTo(326, 198, 286, 216);
-  faceCtx.stroke();
-  // luminous stylized phoenix eyes with double-eyelid crease & bright glint
-  const drawEye = (cx: number, dir: number) => {
-    // subtle upper eyeshadow wash
-    faceCtx.fillStyle = 'rgba(165, 102, 92, 0.22)';
-    faceCtx.beginPath();
-    faceCtx.ellipse(cx, 246, 36, 16, dir * -0.1, 0, Math.PI * 2);
-    faceCtx.fill();
-    // sclera
-    faceCtx.fillStyle = '#fcfaf6';
-    faceCtx.beginPath();
-    faceCtx.ellipse(cx, 254, 28, 12.5, dir * -0.09, 0, Math.PI * 2);
-    faceCtx.fill();
-    // rich amber-obsidian iris gradient
-    const iris = faceCtx.createLinearGradient(cx, 240, cx, 268);
-    iris.addColorStop(0, '#101522');
-    iris.addColorStop(0.58, '#283852');
-    iris.addColorStop(1, '#58483c');
-    faceCtx.fillStyle = iris;
-    faceCtx.beginPath();
-    faceCtx.arc(cx, 253, 11.5, 0, Math.PI * 2);
-    faceCtx.fill();
-    // specular eye highlights
-    faceCtx.fillStyle = '#ffffff';
-    faceCtx.beginPath();
-    faceCtx.arc(cx - 4, 248.5, 3.8, 0, Math.PI * 2);
-    faceCtx.arc(cx + 4.2, 258, 1.8, 0, Math.PI * 2);
-    faceCtx.fill();
-    // dramatic winged upper eyeliner
-    faceCtx.strokeStyle = '#12141d';
-    faceCtx.lineWidth = 5.2;
-    faceCtx.beginPath();
-    faceCtx.moveTo(cx - 28 * dir, 256);
-    faceCtx.quadraticCurveTo(cx, 236, cx + 34 * dir, 247);
-    faceCtx.stroke();
-    // delicate double eyelid line
-    faceCtx.strokeStyle = 'rgba(115, 76, 62, 0.45)';
-    faceCtx.lineWidth = 2;
-    faceCtx.beginPath();
-    faceCtx.moveTo(cx - 24 * dir, 242);
-    faceCtx.quadraticCurveTo(cx, 229, cx + 26 * dir, 237);
-    faceCtx.stroke();
-  };
-  drawEye(188, -1);
-  drawEye(324, 1);
-  // refined nose bridge shadow + tip highlight
-  faceCtx.strokeStyle = 'rgba(150, 98, 76, 0.36)';
-  faceCtx.lineWidth = 3.6;
-  faceCtx.beginPath();
-  faceCtx.moveTo(256, 256);
-  faceCtx.lineTo(251, 314);
-  faceCtx.lineTo(262, 319);
-  faceCtx.stroke();
-  faceCtx.fillStyle = 'rgba(255,248,238,0.52)';
-  faceCtx.beginPath();
-  faceCtx.ellipse(256, 308, 6, 9, 0, 0, Math.PI * 2);
-  faceCtx.fill();
-  // sculpted calm painted lips
-  const lipG = faceCtx.createLinearGradient(228, 354, 284, 372);
-  lipG.addColorStop(0, '#be6a64');
-  lipG.addColorStop(0.5, '#d47c78');
-  lipG.addColorStop(1, '#b8625d');
-  faceCtx.fillStyle = lipG;
-  faceCtx.beginPath();
-  faceCtx.moveTo(228, 358);
-  faceCtx.quadraticCurveTo(246, 349, 256, 355);
-  faceCtx.quadraticCurveTo(266, 349, 284, 358);
-  faceCtx.quadraticCurveTo(256, 373, 228, 358);
-  faceCtx.fill();
-  faceCtx.strokeStyle = 'rgba(128, 56, 56, 0.52)';
-  faceCtx.lineWidth = 2.4;
-  faceCtx.beginPath();
-  faceCtx.moveTo(230, 358);
-  faceCtx.quadraticCurveTo(256, 363, 282, 358);
-  faceCtx.stroke();
-  const faceMap = finalize(new THREE.CanvasTexture(faceC), 1, 1, true, true);
-
   // 11. Martial arts foot formation / Bagua rune aura ring
   const [auraC, auraCtx] = makeCanvas(256, 256);
   auraCtx.clearRect(0, 0, 256, 256);
@@ -573,7 +467,8 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
   all.push(softGlow);
 
   // 15. Alpha-cutout peach blossom canopy cluster (airy painted flowers)
-  const [blC, blCtx] = makeCanvas(256, 256);
+  const [blC, blCtx] = makeCanvas(512, 512);
+  blCtx.scale(2,2);
   blCtx.clearRect(0, 0, 256, 256);
   const rb = seededRand(515);
   // delicate dark twigs
@@ -587,18 +482,22 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
     blCtx.quadraticCurveTo(128 + Math.cos(a) * 44, 128 + Math.sin(a) * 44, 128 + Math.cos(a) * 86, 128 + Math.sin(a) * 86);
     blCtx.stroke();
   }
-  // 52 layered 5-petal peach blossoms
-  for (let i = 0; i < 52; i++) {
+  // Layer small translucent petals around each twig.
+  for (let i = 0; i < 193; i++) {
     const ang = rb() * Math.PI * 2;
     const dist = Math.sqrt(rb()) * 94;
     const fx = 128 + Math.cos(ang) * dist;
     const fy = 128 + Math.sin(ang) * dist * 0.92;
-    const size = 11 + rb() * 14;
+    const size = 4 + rb() * 9;
     const tone = rb();
     const outerCol = tone > 0.6 ? '#ffe4ec' : tone > 0.25 ? '#f9a9c4' : '#eb7ea4';
+    const petal = blCtx.createRadialGradient(fx,fy,0,fx,fy,size);
+    petal.addColorStop(0,'#a3385b');
+    petal.addColorStop(0.62,outerCol);
+    petal.addColorStop(1,'#ffe1e6');
     for (let p = 0; p < 5; p++) {
       const pa = (p / 5) * Math.PI * 2 + rb() * 0.4;
-      blCtx.fillStyle = outerCol;
+      blCtx.fillStyle = petal;
       blCtx.beginPath();
       blCtx.ellipse(
         fx + Math.cos(pa) * size * 0.55,
@@ -665,7 +564,7 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
     cmCtx.stroke();
   }
   // golden inlaid concentric rings
-  cmCtx.strokeStyle = '#c89e48';
+  cmCtx.strokeStyle = '#987746';
   cmCtx.lineWidth = 7;
   cmCtx.beginPath();
   cmCtx.arc(0, 0, 236, 0, Math.PI * 2);
@@ -691,6 +590,22 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
     cmCtx.fill();
     cmCtx.restore();
   }
+  // Interlaced copper leaves between the carved rings.
+  cmCtx.save();
+  cmCtx.lineWidth = 0.92;
+  cmCtx.strokeStyle = '#ba9a60';
+  for (let i=0; i<48; i++) {
+    cmCtx.rotate(Math.PI/24);
+    cmCtx.beginPath();
+    cmCtx.moveTo(0,155);
+    cmCtx.bezierCurveTo(21,174,8,211,0,227);
+    cmCtx.bezierCurveTo(-8,211,-21,174,0,155);
+    cmCtx.stroke();
+    cmCtx.beginPath();
+    cmCtx.arc(0,186,3.6,0,Math.PI*2);
+    cmCtx.stroke();
+  }
+  cmCtx.restore();
   // center carved Taiji-gold seal
   cmCtx.fillStyle = '#c8d0d8';
   cmCtx.beginPath();
@@ -759,7 +674,6 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
     bronzeMetal,
     waterSurface,
     silkPattern,
-    faceMap,
     auraRune,
     petalSprite,
     contactShadow,

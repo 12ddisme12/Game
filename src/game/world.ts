@@ -1,3 +1,4 @@
+import { PortraitPass } from './portrait.ts';
 import { createLoiGiaRig } from './loiGia.js';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -272,6 +273,7 @@ export class KiemHanhWorld {
   private pondSystem: JadePondSystem | null = null;
   private banners: BannerFlag[] = [];
   private composer: EffectComposer | null = null;
+  private portraitPass: PortraitPass | null = null;
   private bloomPass: UnrealBloomPass | null = null;
   private petalPoints: THREE.Points;
   private fireflyPoints: THREE.Points;
@@ -331,7 +333,7 @@ export class KiemHanhWorld {
 
     const pmrem = new THREE.PMREMGenerator(this.renderer);
     this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    this.scene.environmentIntensity = 0.42;
+    this.scene.environmentIntensity = 0.34;
     pmrem.dispose();
 
     const w = container.clientWidth || window.innerWidth;
@@ -368,7 +370,7 @@ export class KiemHanhWorld {
     }
     this.scene.add(this.keyLight, this.keyLight.target);
 
-    this.rimLight = new THREE.DirectionalLight('#86b8f0', 0.48);
+    this.rimLight = new THREE.DirectionalLight('#a4cfff', 1.04);
     this.rimLight.position.set(-46, 22, -42);
     this.scene.add(this.rimLight);
 
@@ -416,19 +418,22 @@ export class KiemHanhWorld {
     this.buildMasters();
     this.buildEnemies();
 
-    // Selective emissive-only bloom + mandatory OutputPass for accurate ACESFilmic tone mapping
-    if (!this.isSoftwareGl) {
+    if (this.renderer.extensions.has('EXT_color_buffer_float')) {
       this.composer = new EffectComposer(this.renderer);
+      for (const target of [this.composer.readBuffer, this.composer.writeBuffer]) {
+        target.depthTexture = new THREE.DepthTexture(target.width, target.height);
+      }
       this.composer.addPass(new RenderPass(this.scene, this.camera));
-      this.bloomPass = new UnrealBloomPass(
-        new THREE.Vector2(w / 2, h / 2),
-        0.16,
-        0.32,
-        1.05,
-      );
-      this.composer.addPass(this.bloomPass);
+      this.portraitPass = new PortraitPass(this.camera);
+      this.composer.addPass(this.portraitPass);
+      if (!this.isSoftwareGl) {
+        this.bloomPass = new UnrealBloomPass(
+          new THREE.Vector2(w / 2, h / 2), 0.22, 0.36, 1.02,
+        );
+        this.composer.addPass(this.bloomPass);
+      }
       this.composer.addPass(new OutputPass());
-      this.renderer.compile(this.scene, this.camera);
+      if (!this.isSoftwareGl) this.renderer.compile(this.scene, this.camera);
     }
 
     this.bindEvents();
@@ -562,7 +567,7 @@ export class KiemHanhWorld {
 
     // Frame the approach with flowering boughs and warm palace lanterns.
     const lampSilk = new THREE.MeshStandardMaterial({
-      color: '#b91718', emissive: '#ff3407', emissiveIntensity: 0.65, roughness: 0.66,
+      map: tex.silkPattern, color: '#f22522', emissive: '#ff4208', emissiveIntensity: 0.45, roughness: 0.66,
     });
     const bronze = new THREE.MeshStandardMaterial({color:'#cd9145',metalness:0.65,roughness:0.32});
     const timber = new THREE.MeshStandardMaterial({map:tex.darkWood,color:'#642e24'});
@@ -574,6 +579,18 @@ export class KiemHanhWorld {
     const silk = new THREE.Mesh(new THREE.SphereGeometry(0.285, 24, 16), lampSilk);
     silk.scale.y = 1.29;
     lamp.add(silk);
+    const rib = new THREE.TorusGeometry(.286,.0045,5,32);
+    for (let i=0; i<6; i++) {
+      const hoop = new THREE.Mesh(rib,bronze);
+      hoop.rotation.y = i*Math.PI/6;
+      hoop.scale.y = 1.29;
+      lamp.add(hoop);
+    }
+    const footShadow = new THREE.Mesh(new THREE.PlaneGeometry(1,1),
+      new THREE.MeshBasicMaterial({map:tex.contactShadow,transparent:true,depthWrite:false,opacity:.76}));
+    footShadow.rotation.x = -Math.PI/2;
+    footShadow.position.y = .052;
+    footShadow.scale.set(2.1,1.45,1);
     for (const y of [-0.335, -0.27, 0.27, 0.335]) {
       const radius = Math.abs(y) > 0.3 ? 0.16 : 0.2;
       const band = new THREE.Mesh(new THREE.CylinderGeometry(radius,radius,0.043,20),bronze);
@@ -596,7 +613,7 @@ export class KiemHanhWorld {
         base.position.y = 0.26;
         const light = lamp.clone();
         light.position.set(-sign*0.63,2.61,0);
-        stand.add(pole,bar,base,light);
+        stand.add(pole,bar,base,light,footShadow.clone());
         stand.position.set(sign*(z === 2 ? 3.42 : 4.15),0,z);
         this.scene.add(stand);
       }
@@ -605,12 +622,30 @@ export class KiemHanhWorld {
       canopy.scale.set(1.55,1.08,1.26);
       canopy.rotation.y = sign * 0.4;
       this.scene.add(canopy);
+      const shade = footShadow.clone();
+      shade.position.set(sign*5.85,.051,1.2);
+      shade.scale.set(7.6,5.1,1);
+      this.scene.add(shade);
       const grove = spawnPeachR.clone();
       grove.position.set(sign * 5.28,0,-20);
       grove.scale.setScalar(1.55);
       this.scene.add(grove);
     }
 
+    // Fallen petals gather underneath the two trees and thin out on the path.
+    const petals = new THREE.InstancedMesh(new THREE.PlaneGeometry(),
+      new THREE.MeshBasicMaterial({map:tex.petalSprite,transparent:true,depthWrite:false}),560);
+    const leaf = new THREE.Object3D();
+    for (let i=0; i<petals.count; i++) {
+      const a = i * 2.39996;
+      const r = 5.1 * (i / petals.count) ** 1.4;
+      leaf.position.set((i%2 ? 5.85 : -5.85)+Math.sin(a)*r,.055,1.2+Math.cos(a)*r);
+      leaf.rotation.set(-Math.PI/2,0,a*3.4);
+      leaf.scale.setScalar(.062 + .032 * Math.cos(i*4.37));
+      leaf.updateMatrix();
+      petals.setMatrixAt(i,leaf.matrix);
+    }
+    this.scene.add(petals);
     const eastArch = createImperialArchway(tex);
     eastArch.position.set(32, 0, -9);
     eastArch.rotation.y = Math.PI * 0.42;
@@ -1124,8 +1159,8 @@ export class KiemHanhWorld {
       this.hemiLight.groundColor.set('#524436');
       this.hemiLight.intensity = 0.62;
       this.rimLight.color.set('#86b8f0');
-      this.rimLight.intensity = 0.48;
-      this.scene.environmentIntensity = 0.42;
+      this.rimLight.intensity = 1.04;
+      this.scene.environmentIntensity = 0.34;
       this.renderer.toneMappingExposure = 0.96;
       this.fog.density = 0.018;
     } else if (mode === 'dusk') {
@@ -1180,6 +1215,7 @@ export class KiemHanhWorld {
     const width = close ? 1.02 : 3.15;
     const scale = Math.min(frame.width / width, frame.height / height);
     const distance = close ? 2.3 : 5.3;
+    if (this.portraitPass) this.portraitPass.uniforms.focus.value = distance;
     this.camera.zoom = 2 * distance * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) * scale / bounds.height;
     this.camera.position.set(spawnX, focus + (close ? 0.02 : 0.15), spawnZ + distance);
     this.camera.lookAt(spawnX, focus, spawnZ);
@@ -1198,7 +1234,7 @@ export class KiemHanhWorld {
     this.localYaw = start.spawnYaw;
     this.orbitYaw = 0;
     this.orbitPitch = 0.12;
-    this.orbitDist = 5.8;
+    this.orbitDist = 4.95;
     this.camera.zoom = 1;
     this.camera.clearViewOffset();
     const activeRig = this.customGlbRig ?? this.localRig;
@@ -2062,8 +2098,12 @@ export class KiemHanhWorld {
     const lightX = Math.round(this.localX / cell) * cell;
     const lightZ = Math.round(this.localZ / cell) * cell;
     this.keyLight.target.position.set(lightX, 0, lightZ);
-    this.keyLight.position.set(lightX + 42, 46, lightZ + 36);
-    if (this.composer && !this.isSoftwareGl) {
+    this.keyLight.position.set(lightX + 48, 39, lightZ + 30);
+    if (this.composer && this.portraitPass) {
+      const selecting = !this.entered && !!this.localRig;
+      const uniforms = this.portraitPass.uniforms;
+      uniforms.portrait.value = selecting;
+      if (!selecting) uniforms.focus.value = this.orbitDist;
       this.composer.render();
     } else {
       this.renderer.render(this.scene, this.camera);
@@ -2355,6 +2395,7 @@ export class KiemHanhWorld {
     this.customGlbRig = null;
     this.skySystem.dispose();
     this.cloudSea.dispose();
+    this.composer?.passes.forEach(pass => pass.dispose());
     this.composer?.dispose();
     this.textures.dispose();
     this.renderer.dispose();

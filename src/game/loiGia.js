@@ -1,10 +1,11 @@
+import {faceExpression, sash, shoulderPlates} from './loiGiaDetail.js';
 import * as T from 'three';
 import {joint, rigSurfaces, strands} from './loiGiaMotion.js';
 const pi = Math.PI,
   { sin, cos } = Math;
 const gold = 0xc78947,
   ink = 0x191828,
-  hair = 0x171221,
+  hair = 0x171423,
   red = 0x94132a,
   skin = 0xffcfb1,
   cream = 0xffe6cc,
@@ -59,7 +60,15 @@ function blade(p, f) {
   for (let i = -3; i < 5; i++)
     taper(p, gold, 0, i * 0.042, 0, 0.03, 0.03, 0.009);
   const b = group(p, 0, f ? 0.85 : 0.26, 0);
-  oval(b, gold, 0, 0, 0, f ? 0.08 : 0.19, 0.043, 0.05);
+  oval(b, gold, 0, 0, 0, f ? 0.08 : 0.15, 0.032, 0.05);
+  for (const s of [-1,1]) {
+    const tip = s*(f ? .087 : .191);
+    lock(b,gold,.023,[0,-.016,.019],[tip*.58,.014,.027],[tip,.097,.011]);
+    lock(b,ink,.014,[0,-.016,.041],[tip*.58,.014,.045],[tip*.91,.081,.029]);
+    curve(b, gold, .004,[s*.026,.025,.029],[s*.048,.123,.03],[0,.237,.03]);
+  }
+  jewel(b,gold,0,.024,.047,.049);
+  oval(b,red,0,.025,.081,.014,.023,.012);
   const shape = new T.Shape();
   shape.moveTo(-0.044, 0);
   if (f) {
@@ -147,7 +156,7 @@ function decorate(node, quadrant) {
 }
 
 function headDesign(head, f) {
-  head.scale.set(f ? 0.485 : 0.516, 0.566, 0.55);
+  head.scale.set(f ? 0.478 : 0.505, 0.548, 0.555);
   const face = oval(head, skin, 0, 0, 0, 0.279, 0.326, 0.276);
   face.name = 'Face';
   face.geometry = new T.SphereGeometry(1, 96, 72);
@@ -158,28 +167,28 @@ function headDesign(head, f) {
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
     const jaw = Math.max(0, -y);
-    pos.setX(i, x * (1 - (f ? 0.39 : 0.26) * jaw ** 1.45));
+    pos.setX(i, x * (1 - (f ? 0.42 : 0.29) * jaw ** 1.45));
     const front = T.MathUtils.smoothstep(z, 0, 0.65);
-    const bridge = 0.108 * bell(x, 0.115) * bell(y + 0.21, 0.29);
-    const tip = 0.098 * bell(x, 0.141) * bell(y + 0.35, 0.084);
+    const bridge = 0.13 * bell(x, 0.115) * bell(y + 0.21, 0.29);
+    const tip = 0.107 * bell(x, 0.141) * bell(y + 0.35, 0.084);
     const socket = 0.056 * bell(Math.abs(x) - 0.41, 0.19) * bell(y + 0.075, 0.11);
     const lips = 0.032 * bell(x, 0.23) * bell(y + 0.56, 0.056);
-    const chin = 0.156 * bell(y + 0.77, 0.32) * bell(x, 0.6);
+    const chin = 0.171 * bell(y + 0.77, 0.32) * bell(x, 0.6);
     pos.setZ(i, z + front * (bridge + tip + chin + lips - socket));
     const azimuth = Math.atan2(x, z);
     const blush = bell(Math.abs(x) - 0.52, 0.26) * bell(y + 0.26, 0.18) * front;
     const hairShade = T.MathUtils.smoothstep(y, 0.13, 0.58);
-    const warmth = blush * (f ? 0.23 : 0.15) + 0.12 * hairShade;
+    const warmth = blush * (f ? 0.27 : 0.16) + 0.12 * hairShade;
     tone.setRGB(1, 1 - warmth, 1 - 0.78 * warmth).multiplyScalar(1 - 0.24 * hairShade);
     complexion.push(tone.r, tone.g, tone.b);
     const eyeBand = bell(y + 0.06, 0.155);
     const u = T.MathUtils.clamp(0.5 + azimuth / 1.89, 0.006, 0.994);
-    const v = T.MathUtils.clamp(0.747 + 1.02 * y - (y + 0.06) * 0.24 * eyeBand, 0.02, 0.98);
+    const v = T.MathUtils.clamp(0.747 + 1.043 * y - (y + 0.06) * 0.295 * eyeBand, 0.02, 0.98);
     uv.setXY(i, (Number(f) + u) / 2, v);
   }
   face.geometry.setAttribute('color', new T.Float32BufferAttribute(complexion, 3));
   face.geometry.computeVertexNormals();
-  oval(head, hair, 0, 0.09, -0.075, 0.306, 0.326, 0.3);
+  oval(head, hair, 0, 0.09, -0.075, 0.314, 0.332, 0.3);
   oval(head, hair, 0, 0.32, -0.19, 0.15, 0.15, 0.15);
   taper(head, gold, 0, 0.396, -0.19, 0.11, 0.117, 0.055);
   const tail = joint(head, 'Ponytail', 0, 0.4, -0.2);
@@ -195,24 +204,52 @@ function headDesign(head, f) {
         [s*0.285,-0.21,-0.083],[s*0.335,-reach,-0.231]], 23, 0.067],
     );
     if (f) {
-      for (let i = 0; i < 3; i++) {
-        const x = s * (0.249 + 0.032 * i);
-        lock(head, gold, 0.019, [s*0.23,0.183,0.167],
-          [x,0.231,0.155], [x+s*0.061,0.27+0.044*i,0.124]);
+      const blossom = group(head,s*.262,.192,.209);
+      for (let i = 0; i < 5; i++) {
+        const a = i*2*pi/5;
+        const petal = oval(blossom, gold, .027*cos(a),.027*sin(a),0,.028,.013,.009);
+        petal.rotation.z = a;
       }
-      jewel(head, red, s*0.247,0.196,0.178,0.038);
+      oval(blossom, red, 0,0,.017,.023,.023,.014);
       curve(head, gold, 0.004, [s*0.26,0.205,0.176],[s*0.326,0.041,0.15],[s*0.33,-0.154,0.136]);
       jewel(head, 0x61ddcd, s*0.33,-0.166,0.136,0.022);
     }
   }
   // Asymmetric bangs, with fine loose ends in front of the hairline.
   guides.push(
-    [[[0.083,0.343,0.11],[0.01,0.276,0.229],[-0.115,0.159,0.267],
-      [-0.18,0.035,0.237],[-0.173,-0.091,0.234]], 27, f ? 0.041 : 0.075],
-    [[[0.095,0.335,0.109],[0.073,0.279,0.211],[0.043,0.156,0.282],
-      [0.063,f ? 0.088 : 0.013,0.28]], 12, 0.033],
+    [[[0.083,0.343,0.11],[0.01,0.276,0.229],[-0.131,0.176,0.258],
+      [-0.195,0.041,0.221],[-0.208,-0.13,0.198]], 27, f ? 0.041 : 0.075],
+    [[[0.081,0.37,0.081],[0.117,0.252,0.222],[0.141,0.179,0.245],
+      [0.156,f ? 0.064 : 0.007,0.249]], 12, f ? 0.027 : 0.044],
   );
   strands(head, guides);
+  // A phoenix comb for the spear bearer and a high lacquered crown for the swordsman.
+  const crest = group(head, 0, 0.33, 0.095);
+  for (const side of [-1,1]) {
+    curve(crest, gold, .007, [0,.04,.08],[side*.11,.016,.058],
+      [side*.176,-.048,.079],[side*.211,-.105,.103]);
+    for (let i=0; i<4; i++) {
+      const length = (f ? .135 : .084)-i*.018;
+      const x = side*(.016+i*.037);
+      const fin = oval(crest, gold, x, length*.43-i*.015, .039, .023, length*.65, .02);
+      fin.rotation.z = -side*(.23+i*.18);
+      const enamel = oval(crest, f ? red : ink, x, length*.43-i*.015, .05, .016, length*.49, .016);
+      enamel.rotation.z = fin.rotation.z;
+    }
+    if (f) {
+      curve(head, gold, .0036, [side*.245,.215,.204],[side*.139,.166,.259],
+        [side*.061,.14,.286],[0,.123,.292]);
+      for (let i=1; i<4; i++) {
+        oval(head, cream,side*.054*i,.123+i*.016,.297-i*.012,.008,.008,.008);
+      }
+    }
+  }
+  jewel(crest, gold,0,.035,.086,.057);
+  oval(crest, red,0,.035,.11,.023,.036,.018);
+  if (f) {
+    jewel(head,gold,0,.117,.292,.024);
+    oval(head,red,0,.108,.304,.012,.02,.008);
+  }
   strands(tail, [-1,1].map(s => [
     [[0,0,0],[s*0.061,0.074,-0.19],[s*0.108,-0.22,-0.45],
      [s*0.128,-0.69,-0.66],[s*0.083+0.098,f ? -1.6 : -1.32,-0.79]], 62, 0.176
@@ -260,24 +297,6 @@ function headDesign(head, f) {
       [0.18 * s, -0.41, -0.29],
       [0.256 * s, -0.78, -0.38],
     );
-    if (f) {
-      lock(
-        head,
-        gold,
-        0.039,
-        [0, 0.344, -0.125],
-        [s * 0.16, 0.394, -0.15],
-        [s * 0.295, 0.481, -0.157],
-      );
-      lock(
-        head,
-        gold,
-        0.027,
-        [0, 0.355, -0.115],
-        [s * 0.12, 0.35, -0.141],
-        [s * 0.263, 0.374, -0.16],
-      );
-    }
     oval(head, skin, 0.263 * s, -0.047, 0, 0.044, 0.074, 0.04);
     if (f) {
       curve(
@@ -290,16 +309,6 @@ function headDesign(head, f) {
       );
       jewel(head, red, s * 0.3, -0.24, 0, 0.032);
       jewel(head, gold, s * 0.175, 0.307, -0.127, 0.055);
-    }
-    // Fine tapered strands along the hairline and the temple.
-    for (let strand = 0; strand < 11; strand++) {
-      const shift = strand * 0.005;
-      lock(head, strand % 3 ? 0x181421 : 0x3a2930, 0.007,
-        [s * 0.025, 0.333, 0.088],
-        [s * (0.1 + shift), 0.258, 0.211 - shift],
-        [s * (0.222 + shift), 0.085, 0.167 - shift],
-        [s * (0.249 + shift), -0.16 - 0.019 * strand, 0.128 - shift],
-        [s * (0.198 + shift), -0.34 - 0.023 * strand, 0.155 - shift]);
     }
     for (let i = 0; i < 4; i++) {
       lock(
@@ -365,9 +374,9 @@ function skirt(body, f) {
         u = pos.getX(j);
       pos.setXYZ(
         j,
-        u * (0.235 + t * 0.27),
-        -t * (0.93 - 0.065 * Math.abs(i) + 0.09 * u),
-        0.18 + t * 0.29 + 0.025 * sin(u * 8) - u * u * 0.14,
+        u * (0.232 + t * 0.252),
+        -t * (0.93 - 0.065 * Math.abs(i) + 0.082 * u - 0.052*u*u),
+        0.181 + t * 0.255 + (0.009 + t * 0.014) * sin(u * 15 + t * 1.4) - u * u * 0.12,
       );
     }
     geo.computeVertexNormals();
@@ -376,23 +385,16 @@ function skirt(body, f) {
       geo,
       f ? (Math.abs(i) === 3 ? cream : red) : i < 1 ? 0x861428 : ink,
     );
-    if (!f || Math.abs(i) < 3) decorate(cloth, f || i === 0 ? 0 : 1);
+    if (Math.abs(i) < 3 || !f) decorate(cloth, f || i === 0 ? 0 : 1);
     const pt = (i) => [pos.getX(i), pos.getY(i), pos.getZ(i) + 0.004];
-    curve(panel, gold, 0.008, pt(0), pt(91), pt(182), pt(188), pt(194));
-    curve(panel, gold, 0.005, pt(169), pt(175), pt(181));
-    curve(
-      panel,
-      gold,
-      0.006,
-      pt(171),
-      pt(145),
-      pt(133),
-      pt(148),
-      pt(160),
-      pt(158),
-    );
-    curve(panel, 0xc78f54, 0.005, pt(178), pt(164), pt(139), pt(124), pt(109));
-    jewel(panel, gold, ...pt(149), 0.022);
+    const hem = (row) => Array.from({length:13}, (_, column) => pt(row*13 + column));
+    curve(panel, gold, 0.006, ...hem(14));
+    curve(panel, gold, 0.003, ...hem(13));
+    for (const edge of [0,12]) {
+      curve(panel, gold, 0.004, ...Array.from({length:8}, (_, row) => pt(row*26 + edge)));
+    }
+    curve(panel, gold, 0.005, pt(158), pt(135), pt(99), pt(137), pt(166));
+    jewel(panel, gold, ...pt(149), 0.018);
     panels.push(panel);
   }
   return panels;
@@ -405,10 +407,10 @@ export function warrior(f, kind = f ? 'spear' : 'sword') {
     chest = group(ribs, 0, -0.44, 0);
   root.name = f ? 'LoiGia_Thuong' : 'LoiGia_Dao';
   const coat = f ? red : 0x272437;
-  const shoulder = f ? 0.239 : 0.29;
+  const shoulder = f ? 0.215 : 0.274;
   const tunic = new T.LatheGeometry([
-    new T.Vector2(f ? 0.145 : 0.179, 0.05),
-    new T.Vector2(f ? 0.166 : 0.191, 0.24),
+    new T.Vector2(f ? 0.14 : 0.173, 0.05),
+    new T.Vector2(f ? 0.148 : 0.188, 0.24),
     new T.Vector2(shoulder * 0.92, 0.45),
     new T.Vector2(shoulder, 0.55),
     new T.Vector2(shoulder * 0.73, 0.603),
@@ -417,60 +419,68 @@ export function warrior(f, kind = f ? 'spear' : 'sword') {
   const robe = mesh(chest, tunic, coat);
   robe.scale.z = 0.68;
   decorate(robe, f ? 0 : 1);
-  taper(chest, skin, 0, 0.655, 0, 0.064, 0.079, 0.18);
-  for (const s of [-1, 1]) {
-    curve(
-      chest,
-      f ? cream : 0x424053,
-      0.039,
-      [s * 0.106, 0.638, 0.065],
-      [s * 0.071, 0.515, 0.165],
-      [-s * 0.124, 0.28, 0.124],
-      [-s * 0.157, 0.145, 0.096],
-    );
-    curve(
-      chest,
-      gold,
-      0.011,
-      [s * 0.131, 0.633, 0.089],
-      [s * 0.102, 0.504, 0.194],
-      [-s * 0.099, 0.272, 0.169],
-      [-s * 0.145, 0.138, 0.14],
-    );
+  taper(chest, skin, 0, 0.672, 0, 0.066, 0.08, 0.174);
+  taper(chest, ink, 0, 0.63, 0, 0.095, 0.13, 0.084, 0.89);
+  taper(chest, gold, 0, 0.672, 0, 0.096, 0.097, 0.006, 0.89);
+  for (const s of [-1,1]) {
+    const overlap = s === 1 ? 0.019 : 0;
+    sash(chest, [
+      [s*.082,.669,.078], [s*.094,.604,shoulder*.55+.012],
+      [s*.087,.555,shoulder*.71+.005],
+      [s*.065,.499,shoulder*.69+.008+overlap],
+      [-s*.019,.395,shoulder*.62+.01+overlap],
+      [-s*.083,.306,shoulder*.54+.009+overlap],
+      [-s*.133,.115,.094],
+    ], f ? .046 : .052, material(f ? cream : ink), material(gold));
+    curve(chest, gold, .004,[s*.093,.65,.105],[s*.169,.545,.138],
+      [s*.158,.426,.154],[s*.104,.406,.181],[0,.36,.205]);
   }
-  taper(chest, ink, 0, 0.078, 0, 0.222, 0.236, 0.154, 0.79);
+  jewel(chest, gold,0,.361,.209,.046).scale.z = .46;
+  oval(chest, f ? 0x249789 : red,0,.361,.233,.016,.028,.011);
+  taper(chest, ink, 0, 0.078, 0, f ? 0.181 : 0.209, f ? 0.201 : 0.221, 0.154, 0.79);
   for (const y of [0.017, 0.138])
-    taper(chest, gold, 0, y, 0, 0.235, 0.235, 0.014, 0.8);
+    taper(chest, gold, 0, y, 0, f ? 0.2 : 0.224, f ? 0.2 : 0.224, 0.01, 0.8);
+  for (const side of [-1,1]) {
+    for (const height of [0.039,0.11]) {
+      curve(chest,gold,.004,[0,.08,.188],[side*.111,height,.155],[side*.182,.082,.097]);
+    }
+  }
   jewel(chest, gold, 0, 0.08, 0.188, 0.078);
-  jewel(chest, red, 0, 0.08, 0.241, 0.033);
+  jewel(chest, red, 0, 0.08, 0.251, 0.033);
   const neck = joint(ribs, 'Neck', 0, 0.202, 0);
-  const head = joint(neck, 'Head', 0, 0.198, 0),
+  const head = joint(neck, 'Head', 0, 0.214, 0),
     tail = headDesign(head, f);
   const limbs = [];
   for (const s of [-1, 1]) {
     const side = s < 0 ? 'Right' : 'Left';
     const clavicle = joint(ribs, side + 'Clavicle', s * 0.073, 0.106);
-    const arm = joint(clavicle, side + 'UpperArm', s * (f ? 0.163 : 0.221));
+    const arm = joint(clavicle, side + 'UpperArm', s * (f ? 0.15 : 0.206));
     const elbow = joint(arm, side + 'Forearm', 0, -0.371, 0),
       hand = joint(elbow, side + 'Hand', 0, -0.353, 0);
-    const sleeve = mesh(arm, new T.CylinderGeometry(0.085, 0.095, 0.407, 22, 12),
-      coat, 0, -0.197, 0);
-    // Overlapping curved pauldrons follow the arm instead of the torso.
-    for (let plate = 0; plate < 3; plate++) {
-      const width = 0.126 + plate * 0.01;
-      const shell = new T.SphereGeometry(width, 28, 10, -pi, 2*pi, 0.045, 1.4);
-      const guard = decorate(mesh(arm, shell, steel, 0, -0.027 - plate * 0.058, 0), 2);
-      guard.scale.set(1, 0.81, 1.06);
-      guard.rotation.z = s * -0.24;
-      const edging = mesh(arm, new T.TorusGeometry(width * 0.995, 0.005, 6, 32), gold, 0, guard.position.y + 0.015, 0);
-      edging.rotation.set(pi/2, -0.24*s, 0);
-      edging.scale.y = 1.06;
+    const sleeveShape = new T.LatheGeometry([
+      new T.Vector2(.071,-.403),new T.Vector2(.088,-.374),
+      new T.Vector2(.086,-.358),new T.Vector2(.107,-.329),
+      new T.Vector2(.091,-.301),new T.Vector2(.104,-.278),
+      new T.Vector2(.086,-.229),new T.Vector2(.096,-.187),
+      new T.Vector2(.086,-.127),new T.Vector2(.091,-.06),
+      new T.Vector2(.068,.034),
+    ],28);
+    sleeveShape.translate(0,.197,0);
+    const sleeve = mesh(arm,sleeveShape,coat,0,-.197,0);
+    if (f) sleeve.scale.set(.88,1,.88);
+    for (const y of [-.15,-.166]) {
+      const radius = f ? .085 : .096;
+      taper(arm,gold,0,y,0,radius,radius,.007);
     }
-    jewel(arm, gold, 0, -0.108, 0.154, 0.036);
-    jewel(arm, red, 0, -0.108, 0.173, 0.024);
-    decorate(taper(elbow, ink, 0, -0.142, 0, 0.089, 0.052, 0.336), 2);
+    shoulderPlates(arm,s,f,material(f ? red : ink),material(gold),material(steel));
+    const relief = f ? .127 : .144;
+    curve(arm,gold,.007,[-s*.082,.019,relief*.65],[0,-.046,relief],
+      [s*.069,.004,relief*.89],[s*.136,.054,.049]);
+    jewel(arm,gold,0,-.054,relief,.036);
+    oval(arm, red,0,-.055,relief+.018,.016,.024,.012);
+    decorate(taper(elbow, ink, 0, -0.142, 0, 0.081, 0.046, 0.336), 2);
     for (const y of [-0.03, -0.103, -0.28])
-      taper(elbow, gold, 0, y, 0, 0.094 + y * 0.13, 0.094 + y * 0.13, 0.021);
+      taper(elbow, gold, 0, y, 0, 0.086 + y * 0.12, 0.086 + y * 0.12, 0.021);
     oval(hand, skin, 0, 0, 0, 0.049, 0.066, 0.048);
     curve(
       elbow,
@@ -511,9 +521,11 @@ export function warrior(f, kind = f ? 'spear' : 'sword') {
     const toes = joint(foot, side + 'Toes', 0, -0.026, 0.103);
     oval(foot, ink, 0, -0.016, 0.021, 0.087, 0.086, 0.128);
     oval(toes, ink, 0, -0.013, 0.043, 0.084, 0.055, 0.101);
+    curve(toes, gold, .004, [-.074,0,.08],[0,.036,.091],[.074,0,.08]);
+    oval(toes, 0x241928, 0, -.05, .04, .088, .018, .112);
     limbs.push({ s, clavicle, arm, elbow, hand, fingers, leg, knee, foot, toes, sleeve });
   }
-  const weapon = group(limbs[f ? 1 : 0].hand);
+  const weapon = group(limbs[f ? 1 : 0].hand, 0, -.011, .022);
   if (kind === 'staff') {
     taper(weapon, 0x541c18, 0, 0, 0, 0.027, 0.028, 1.68);
     for (const y of [-0.82, 0.82])
@@ -531,18 +543,6 @@ export function warrior(f, kind = f ? 'spear' : 'sword') {
         0.024,
       );
   } else blade(weapon, kind === 'spear');
-  for (const side of [-1, 1]) {
-    const edge = side * 0.083;
-    curve(
-      chest,
-      ink,
-      0.033,
-      [edge, 0.644, -0.07],
-      [edge, 0.657, 0.06],
-      [side * 0.072, 0.573, 0.13],
-      [0, 0.477, 0.18],
-    );
-  }
   const cape = joint(ribs, 'Cape', 0.13, 0.159, -0.134);
   if (!f) {
     const cloth = new T.PlaneGeometry(0.52, 1.36, 16, 24);
@@ -571,22 +571,15 @@ export function warrior(f, kind = f ? 'spear' : 'sword') {
         0.007,
         ...Array.from({ length: 17 }, (_, i) => sample(row * 17 + i)),
       );
-    for (let i = 0; i < 3; i++)
-      oval(
-        chest,
-        0x751324,
-        0.214,
-        0.578 - i * 0.025,
-        -0.013,
-        0.173,
-        0.059,
-        0.169,
-      ).rotation.z = -0.37;
+    sash(chest, [[.093,.589,-.174],[.174,.604,-.034],[.19,.599,.087],
+      [.178,.524,.167],[.121,.448,.193]], .035,material(red),material(gold));
+    jewel(chest,gold,.12,.448,.207,.04).scale.z = .48;
+    oval(chest,red,.12,.448,.229,.014,.023,.01);
   }
   for (const s of [-1, 1]) {
     curve(
       chest,
-      0x966338,
+      gold,
       0.009,
       [0.18 * s, 0.414, 0.09],
       [0.135 * s, 0.286, 0.135],
@@ -642,6 +635,9 @@ export function animateWarrior(
   const { f, body, head, tail, panels, limbs, weapon, cape, kind } =
     hero;
   const side = f ? 1 : -1;
+  const long = kind === 'spear' || kind === 'staff';
+  // Rotate polearms upright and away from the knees as the gait widens.
+  const carry = long ? T.MathUtils.smoothstep(speed, 0, 0.43) * (1 - hit) : 0;
   const breath = sin(3 * time);
   const seated = pose === 'meditate';
   const bow = pose === 'bow';
@@ -711,13 +707,23 @@ export function animateWarrior(
       links[1].rotation.y = -s * curl;
       links[2].rotation.y = -s * curl * 0.73;
     }
+    // Carry long shafts ahead of the skirt, with less backswing while running.
+    const reach = long && grip ? .32 * (1 - hit) : 0;
     arm.rotation.set(
-      0.63 * stride - (s === side ? hit * 1.24 : hit * 0.41) - jump * 0.46,
+      (long && grip ? .25 : .63) * stride - reach + (s === side ? -0.13 : 0.075) - (s === side ? hit * 1.24 : hit * 0.41) - jump * 0.46,
       0,
-      s * (0.237 + 0.96 * jump + 0.37 * hit),
+      s * (0.186 + (grip ? 0.37 * carry : 0) + 0.96 * jump + 0.37 * hit),
     );
     elbow.rotation.x =
-      bow || seated ? -1.31 : -0.235 - 0.63 * speed - 0.32 * hit;
+      bow || seated ? -1.31 : (s === side ? -0.38 : -0.233) - 0.57 * speed - 0.32 * hit;
+  }
+  if (!seated) {
+    for (const {s,leg} of limbs) {
+      const front = panels[s > 0 ? 0 : 6];
+      // A radius allowance around each thigh keeps the advancing knee under the silk.
+      const kneeLimit = leg.rotation.x + 0.19;
+      front.rotation.x = Math.min(front.rotation.x, kneeLimit);
+    }
   }
   const hand = limbs[f ? 1 : 0].hand;
   // Keep the blade in the local character frame regardless of world heading.
@@ -725,12 +731,11 @@ export function animateWarrior(
     .copy(hand.getWorldQuaternion(new T.Quaternion()))
     .invert()
     .multiply(hero.root.getWorldQuaternion(new T.Quaternion()));
-  const long = kind === 'spear' || kind === 'staff';
-  const rest = long ? -0.96 * side : -2.23 * side;
+  const rest = long ? (-0.96 + 1.34 * carry) * side : -2.23 * side;
   const sweep = side * hit * (phase * 2 * pi - 2.25);
   const angle =
     rest + side * (long ? -0.29 : 0.96) * hit + 0.11 * speed * cos(pace);
-  const target = new T.Euler(-0.21 + hit * 0.78, sweep, angle, 'YXZ');
+  const target = new T.Euler(T.MathUtils.lerp(long ? -0.54 + 0.21 * carry : -0.21, 0.57, hit), sweep, angle, 'YXZ');
   weapon.quaternion.multiply(new T.Quaternion().setFromEuler(target));
   weapon.visible = !seated && !bow;
 }
@@ -740,6 +745,7 @@ export function createLoiGiaRig(options, tex) {
   const { root, body, head, limbs, weapon } = hero;
   root.scale.setScalar(0.96);
   // Each rig owns its material instances. Only texture maps come from the world.
+  let express;
   const palette = new Map();
   const round = sphere.clone();
   const fabrics = new Set([ink, cream, red, 0x74162a, 0x861428, 0x272437]);
@@ -753,23 +759,15 @@ export function createLoiGiaRig(options, tex) {
         const color = source.color.getHex();
         const material = source.clone();
         if (node.name === 'Face') {
-          material.color.setHex(0xfff5ed);
+          material.color.setHex(0xfff3ee);
           material.map = tex.faces;
           material.vertexColors = true;
           material.roughness = 0.54;
           material.emissive.setHex(0x351913);
-          material.onBeforeCompile = shader => {
-            // A narrow warm rim on grazing surfaces gives the cheeks softer edges.
-            shader.fragmentShader = shader.fragmentShader.replace(
-              '#include <opaque_fragment>',
-              `float rim = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.0);
-               outgoingLight += vec3(0.17, 0.051, 0.034) * diffuseColor.rgb * rim;
-               #include <opaque_fragment>`
-            );
-          };
+          express = faceExpression(material, hero.f);
           material.metalness = 0;
         } else if (detail !== undefined) {
-          material.color.setHex(detail === 2 ? 0xe7d5ca : 0xf0dace);
+          material.color.setHex(detail === 2 ? 0xb4acb7 : 0xe0c5c0);
           material.map = tex.ornaments;
           material.bumpMap = tex.ornaments;
           material.bumpScale = detail === 2 ? 0.015 : 0.003;
@@ -781,9 +779,13 @@ export function createLoiGiaRig(options, tex) {
           material.bumpScale = 0.003;
           material.roughness = 0.62;
         } else if (color === gold || color === steel) {
-          material.roughness = 0.28;
-          material.metalness = 0.72;
-          if (color === gold) material.map = tex.goldBrushed;
+          material.roughness = 0.32;
+          material.metalness = 0.57;
+          if (color === gold) {
+            material.map = tex.goldBrushed;
+            material.color.setHex(0xffdc94);
+            material.emissive.setHex(0x543010);
+          }
         } else if (color === skin) {
           material.roughness = 0.67;
           material.emissive.set(0x371815);
@@ -837,6 +839,7 @@ export function createLoiGiaRig(options, tex) {
       started = t;
       previous = pose;
     }
+    express(t, pose);
     const dt = Math.min(0.1, Math.max(0, t - lastTime));
     lastTime = t;
     const target =

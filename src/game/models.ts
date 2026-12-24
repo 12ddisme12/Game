@@ -169,7 +169,7 @@ export function createMartialArtistRig(
     metalness: 0.02,
   });
   const faceMat = new THREE.MeshStandardMaterial({
-    map: tex.faceMap,
+    map: tex.faces,
     roughness: 0.52,
     metalness: 0.02,
   });
@@ -834,26 +834,21 @@ export function createMartialArtistRig(
 
   const head = new THREE.Group();
   head.position.set(0, 1.76, 0);
-  const headPts = [
-    new THREE.Vector2(0.01, -0.175),
-    new THREE.Vector2(0.075, -0.155),
-    new THREE.Vector2(0.135, -0.09),
-    new THREE.Vector2(0.168, 0.0),
-    new THREE.Vector2(0.178, 0.09),
-    new THREE.Vector2(0.155, 0.17),
-    new THREE.Vector2(0.08, 0.21),
-    new THREE.Vector2(0.005, 0.22),
-  ];
-  // Wrap the painted face directly around the jaw, with the seam behind the head.
-  const skullGeo = new THREE.LatheGeometry(headPts, 40, -Math.PI);
+  // Use the shared portrait atlas on the lower-detail world characters, too.
+  const skullGeo = new THREE.SphereGeometry(1, 36, 28);
   const vertices = skullGeo.attributes.position;
   const uv = skullGeo.attributes.uv;
   for (let i = 0; i < vertices.count; i++) {
-    const angle = Math.atan2(vertices.getX(i), vertices.getZ(i));
-    const u = THREE.MathUtils.clamp(0.5 + angle / 2.22, 0.005, 0.995);
-    const v = THREE.MathUtils.clamp(0.54 + vertices.getY(i) / 0.314, 0.005, 0.995);
-    uv.setXY(i, u, v);
+    const x = vertices.getX(i), y = vertices.getY(i), z = vertices.getZ(i);
+    const angle = Math.atan2(x,z);
+    const u = THREE.MathUtils.clamp(0.5 + angle / 1.94, 0.008, 0.992);
+    const v = THREE.MathUtils.clamp(0.747 + y, 0.02, 0.98);
+    uv.setXY(i, (Number(fem) + u) / 2, v);
+    const jaw = 1 - (fem ? 0.4 : 0.29) * Math.max(0,-y) ** 1.4;
+    const nose = Math.exp(-60*x*x-22*(y+.28)**2) * Math.max(0,z);
+    vertices.setXYZ(i, x * jaw * .17, y * .19 + .012, .161*z + .027*nose);
   }
+  skullGeo.computeVertexNormals();
   const skull = new THREE.Mesh(skullGeo, faceMat);
   skull.scale.set(fem ? 0.87 : 0.93, 1, 1.02);
   skull.castShadow = true;
@@ -1951,17 +1946,26 @@ export function createPeachTree(tex: ProceduralTexturePack): THREE.Group {
     g.add(bMesh);
   }
 
-  // Crossed airy painted peach blossom cluster cards around each branch tip
+  // Shade the undersides of the blossoms and break up the canopy silhouette.
+  const foliage = new THREE.InstancedMesh(new THREE.PlaneGeometry(), cardMat, crownCenters.length * 9);
+  const spray = new THREE.Object3D();
+  let index = 0;
   for (const [cx, cy, cz, size] of crownCenters) {
-    for (let k = 0; k < 3; k++) {
-      const card = new THREE.Mesh(new THREE.PlaneGeometry(size, size), cardMat);
-      card.position.set(cx + (k - 1) * 0.16, cy + (k % 2) * 0.14, cz);
-      card.rotation.y = (k / 3) * Math.PI + cx * 0.4;
-      card.rotation.x = (k - 1) * 0.36;
-      card.castShadow = true;
-      g.add(card);
+    for (let k = 0; k < 9; k++) {
+      const angle = index * 2.39996;
+      const reach = k < 3 ? 0.17 : size * 0.4;
+      const dy = Math.sin(index * 4.13) * 0.48;
+      spray.position.set(cx + Math.cos(angle)*reach, cy+dy, cz+Math.sin(angle)*reach);
+      spray.rotation.set(Math.sin(angle)*0.66,angle,Math.cos(angle)*0.68);
+      spray.scale.setScalar(size * (k < 3 ? 1 : 0.56));
+      spray.updateMatrix();
+      foliage.setMatrixAt(index,spray.matrix);
+      foliage.setColorAt(index,new THREE.Color('#983556').lerp(new THREE.Color('#fff6ec'),0.53+dy*0.86));
+      index++;
     }
   }
+  foliage.castShadow = true;
+  g.add(foliage);
   return g;
 }
 
