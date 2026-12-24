@@ -1,3 +1,5 @@
+import portraits from './portraits.json' with { type: 'json' };
+import heads from './heads.json' with { type: 'json' };
 import {faceExpression, sash, shoulderPlates} from './loiGiaDetail.js';
 import * as T from 'three';
 import {joint, rigSurfaces, strands} from './loiGiaMotion.js';
@@ -288,83 +290,6 @@ function clanAccessories(chest,body,look) {
 }
 
 
-// Dimensions are relative to the unscaled skeleton. Each pair shares a clan
-// insignia but has its own cut, hair arrangement and facial proportions.
-const portraits = {
-  'tieu-thi': {
-    male: {
-      height: 1.055, build: .91, hem: 1.03, mantle: 'royal',
-      jaw: .24, width: 1.01, nose: 1.09, eyes: 1.79, tilt: .18, lips: .96, skin: 0xffe5cf,
-      style: 'topknot', hair: 0x161322, iris: 0x995318, silk: 0x263567, accent: 0xe7b463,
-    },
-    female: {
-      height: .995, build: .84, hem: 1.11, mantle: 'phoenix',
-      jaw: .43, width: .94, nose: .93, eyes: 1.91, tilt: .26, lips: .86, skin: 0xfff3ed,
-      style: 'wings', hair: 0x352031, iris: 0x933529, silk: 0x762443, accent: 0xffce80,
-    },
-  },
-  'loi-gia': {
-    male: {
-      height: 1.03, build: 1, hem: .76, mantle: 'guard',
-      jaw: .19, width: 1.065, nose: 1.2, eyes: 1.91, tilt: .09, lips: 1.12, skin: 0xf6c3a0,
-      style: 'flame', hair: 0x4b2224, iris: 0xb84415, silk: 0x351a28, accent: 0xe95532,
-    },
-    female: {
-      height: .979, build: .88, hem: .84, mantle: 'rider',
-      jaw: .34, width: 1.035, nose: .95, eyes: 1.98, tilt: .1, lips: 1.08, skin: 0xffdbca,
-      style: 'high', hair: 0x611f2a, iris: 0xd2651d, silk: 0xba2437, accent: 0xff9b55,
-    },
-  },
-  'duong-mon': {
-    male: {
-      height: 1.017, build: .814, hem: .98, mantle: 'scholar',
-      jaw: .39, width: .94, nose: 1.035, eyes: 1.85, tilt: -.08, lips: .9, skin: 0xffefe6,
-      style: 'sweep', hair: 0x12283b, iris: 0x248779, silk: 0x123439, accent: 0x87ccac,
-    },
-    female: {
-      height: .949, build: .795, hem: .91, mantle: 'orchid',
-      jaw: .48, width: 1.02, nose: .81, eyes: 2.05, tilt: -.1, lips: .91, skin: 0xffe4d9,
-      style: 'twins', hair: 0x163e44, iris: 0x21899a, silk: 0x358076, accent: 0xb9f1d9,
-    },
-  },
-  'on-gia': {
-    male: {
-      height: .986, build: .939, hem: .87, mantle: 'herbalist',
-      jaw: .32, width: 1.09, nose: .97, eyes: 2.02, tilt: -.15, lips: 1.16, skin: 0xeeb796,
-      style: 'loose', hair: 0x583c37, iris: 0x77902d, silk: 0x563775, accent: 0xc89d65,
-    },
-    female: {
-      height: .963, build: .86, hem: 1.04, mantle: 'wisteria',
-      jaw: .3, width: 1.08, nose: .84, eyes: 1.92, tilt: -.06, lips: 1.01, skin: 0xffe7e6,
-      style: 'loops', hair: 0x492c60, iris: 0x824ec2, silk: 0x9261a3, accent: 0x8bebce,
-    },
-  },
-  'am-ha': {
-    male: {
-      height: 1.06, build: .867, hem: .62, mantle: 'blade',
-      jaw: .28, width: .96, nose: 1.13, eyes: 1.73, tilt: .3, lips: .92, skin: 0xf0d2be,
-      style: 'cropped', hair: 0x1c1824, iris: 0xba2a23, silk: 0x1a1924, accent: 0xa92731,
-    },
-    female: {
-      height: 1.007, build: .818, hem: .71, mantle: 'shadow',
-      jaw: .5, width: .97, nose: 1.1, eyes: 1.8, tilt: .35, lips: 1.13, skin: 0xffe5e2,
-      style: 'braid', hair: 0x352137, iris: 0xb14160, silk: 0x4d142b, accent: 0xe6445a,
-    },
-  },
-  'tuyet-nguyet': {
-    male: {
-      height: 1.072, build: .85, hem: 1.07, mantle: 'frost',
-      jaw: .36, width: .985, nose: 1.015, eyes: 1.97, tilt: .05, lips: .99, skin: 0xfff4eb,
-      style: 'cascade', hair: 0x435375, iris: 0x3073a6, silk: 0x44759e, accent: 0xb9f5ff,
-    },
-    female: {
-      height: 1.027, build: .79, hem: 1.12, mantle: 'lotus',
-      jaw: .45, width: .99, nose: .88, eyes: 2.01, tilt: .18, lips: .96, skin: 0xfff5f4,
-      style: 'moon', hair: 0x98a1bc, iris: 0x3f92c6, silk: 0xc5e4f3, accent: 0x55bcdb,
-    },
-  },
-};
-
 function hairstyle(head, tail, portrait, guides) {
   const {style, hair, accent} = portrait;
   const bun = (x,y,z,r) => {
@@ -420,6 +345,16 @@ function hairstyle(head, tail, portrait, guides) {
   }
   const short = ['topknot','cropped','loose','twins','braid'].includes(style);
   tail.scale.set(style === 'cascade' ? 1.6 : 1,short ? .43 : style === 'high' ? 1.13 : 1,short ? .61 : 1);
+  // Curved wisps sit above the main locks and taper along the jaw.
+  for (const s of [-1, 1]) {
+    const length = short ? .36 : .73;
+    for (let j=0; j<3; j++) {
+      const split = s * (.034 + .026*j);
+      guides.push([[[split,.344,.128],[s*(.144+j*.016),.238,.228],
+        [s*(.237+j*.022),.081,.214],[s*(.269+j*.02),-.176,.166],
+        [s*(.219+j*.039),-length*(.81+j*.11),.246+j*.047]],17+j,.009+j*.003]);
+    }
+  }
   strands(head,guides,hair);
 }
 
@@ -427,10 +362,13 @@ function costume(chest, body, portrait) {
   const {mantle, silk, accent} = portrait;
   const pair = [-1,1];
   const drape = (sign,width,length) => {
-    sash(body,[[sign*.088,.118,.189],[sign*.134,-.044,.211],
+    const ribbon = joint(body, sign > 0 ? 'RightSash' : 'LeftSash');
+    ribbon.userData.drop = length;
+    ribbon.userData.side = sign;
+    sash(ribbon,[[sign*.088,.118,.189],[sign*.134,-.044,.211],
       [sign*.155,-length*.51,.307],[sign*.212,-length,.403]],
       width,material(silk),material(accent));
-    jewel(body,accent,sign*.212,-length,.412,.024);
+    jewel(ribbon,accent,sign*.212,-length,.412,.024);
   };
   const collar = (high,low) => {
     for (const s of pair) {
@@ -462,6 +400,52 @@ function costume(chest, body, portrait) {
 }
 
 
+// Each Blender ring has one horizontal radius and a symmetric front arc.
+// The covered back of the skull needs only the radius of the latitude.
+function sculptedFace(f, portrait) {
+  const {quarter, rows, surfaces} = heads;
+  const data = Uint8Array.from(atob(surfaces[portrait.style]), c => c.charCodeAt(0));
+  const buffer = new DataView(data.buffer);
+  const read = index => buffer.getInt16(2 * index, true) / 24000;
+  const sides = quarter * 4;
+  const geometry = new T.SphereGeometry(1, sides, rows);
+  const {position, uv} = geometry.attributes;
+  const complexion = [];
+  const tone = new T.Color();
+  const bell = (distance, radius) => Math.exp(-((distance / radius) ** 2));
+  for (let row = 0; row <= rows; row++) {
+    const start = row * (quarter + 2);
+    const width = read(start);
+    const y = cos(pi * row / rows);
+    const radius = sin(pi * row / rows);
+    const eyeBand = bell(y + .075, .17);
+    const span = T.MathUtils.lerp(portrait.eyes, 1.86 * portrait.lips, bell(y + .56, .165));
+    for (let col = 0; col <= sides; col++) {
+      const i = row * (sides + 1) + col;
+      const offset = col - quarter;
+      const arc = Math.abs(offset);
+      const azimuth = offset * 2 * pi / sides;
+      const x = width * sin(azimuth);
+      const z = arc <= quarter ? read(start + 1 + arc) : radius * cos(azimuth);
+      position.setXYZ(i,x,y,z);
+      const blush = bell(Math.abs(x) - .52, .27) * bell(y + .245, .155);
+      const shade = T.MathUtils.smoothstep(y, .13, .58);
+      const warmth = blush * (f ? .28 : .145) + .09 * shade;
+      tone.setRGB(1, 1 - warmth, 1 - .65 * warmth).multiplyScalar(1 - .22 * shade);
+      complexion.push(tone.r, tone.g, tone.b);
+      const u = T.MathUtils.clamp(.5 + azimuth / span, .006, .994);
+      const slant = portrait.tilt * .65 * (Math.abs(u-.5)-.246) * bell(y+.025,.24);
+      const brow = bell(y-.08,.079) * (.97-portrait.width) * .36;
+      const v = .747 - slant + brow + 1.043*y - (y+.075)*.337*eyeBand;
+      uv.setXY(i, (Number(f) + u) / 2, T.MathUtils.clamp(v, .02, .98));
+    }
+  }
+  geometry.setAttribute('color', new T.Float32BufferAttribute(complexion, 3));
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+
 function headDesign(head, f, look, portrait) {
   const hair = portrait.hair;
   // Keep head proportions independent of shoulder width.
@@ -469,39 +453,7 @@ function headDesign(head, f, look, portrait) {
   head.scale.set(width / portrait.build, .501, .502 / Math.sqrt(portrait.build));
   const face = oval(head, skin, 0, 0, 0, 0.279, 0.326, 0.276);
   face.name = 'Face';
-  face.geometry = new T.SphereGeometry(1, 96, 72);
-  const {position: pos, uv} = face.geometry.attributes;
-  const complexion = [];
-  const tone = new T.Color();
-  const bell = (distance, radius) => Math.exp(-((distance / radius) ** 2));
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
-    const jaw = Math.max(0, -y);
-    pos.setX(i, x * (1 - portrait.jaw * jaw ** 1.45));
-    const front = T.MathUtils.smoothstep(z, 0, 0.65);
-    const bridge = 0.13 * bell(x, 0.115) * bell(y + 0.21, 0.29);
-    const tip = 0.107 * bell(x, 0.141) * bell(y + 0.35, 0.084);
-    const socket = 0.056 * bell(Math.abs(x) - 0.41, 0.19) * bell(y + 0.075, 0.11);
-    const lips = 0.032 * bell(x, 0.23) * bell(y + 0.56, 0.056);
-    const chin = 0.171 * bell(y + 0.77, 0.32) * bell(x, 0.6);
-    pos.setZ(i, z + front * ((bridge + tip) * portrait.nose + chin + lips * portrait.lips - socket));
-    const azimuth = Math.atan2(x, z);
-    const blush = bell(Math.abs(x) - 0.52, 0.26) * bell(y + 0.26, 0.18) * front;
-    const hairShade = T.MathUtils.smoothstep(y, 0.13, 0.58);
-    const warmth = blush * (f ? 0.27 : 0.16) + 0.12 * hairShade;
-    tone.setRGB(1, 1 - warmth, 1 - 0.78 * warmth).multiplyScalar(1 - 0.24 * hairShade);
-    complexion.push(tone.r, tone.g, tone.b);
-    const eyeBand = bell(y + 0.06, 0.155);
-    const mouth = bell(y + .56, .165);
-    const span = T.MathUtils.lerp(portrait.eyes, 1.86 * portrait.lips, mouth);
-    const u = T.MathUtils.clamp(.5 + azimuth / span, .006, .994);
-    const slant = portrait.tilt * (Math.abs(u-.5)-.246) * bell(y+.025,.24);
-    const brow = bell(y-.08,.079) * (.97-portrait.width) * .36;
-    const v = T.MathUtils.clamp(0.747 - slant + brow + 1.043 * y - (y + 0.06) * 0.295 * eyeBand, 0.02, 0.98);
-    uv.setXY(i, (Number(f) + u) / 2, v);
-  }
-  face.geometry.setAttribute('color', new T.Float32BufferAttribute(complexion, 3));
-  face.geometry.computeVertexNormals();
+  face.geometry = sculptedFace(f, portrait);
   oval(head, hair, 0, 0.09, -0.075, 0.314, 0.332, 0.3);
   oval(head, hair, 0, 0.32, -0.19, 0.15, 0.15, 0.15);
   taper(head, gold, 0, 0.396, -0.19, 0.11, 0.117, 0.055);
@@ -681,6 +633,7 @@ function skirt(body, f, look, portrait) {
   for (let i = -3; i <= 3; i++) {
     const panel = joint(body, 'Hem_' + (i + 3), 0, 0.025, 0);
     panel.rotation.y = i * 0.83 + pi;
+    panel.userData.drop = length * (.93 - .065 * Math.abs(i));
     const geo = new T.PlaneGeometry(1, 1, 12, 14),
       pos = geo.attributes.position;
     for (let j = 0; j < pos.count; j++) {
@@ -991,7 +944,7 @@ export function animateWarrior(
     0.042 * speed * Math.cos(2 * pace) -
     0.1 * hit -
     (seated ? 0.66 : 0);
-  hero.motion.simulate(time, speed, jump, wind, pace, seated);
+
   hero.spine.rotation.set((bow ? 0.39 : 0) + speed * 0.105, side * wind * 0.46, 0.014 * breath);
   hero.ribs.rotation.set(
     (bow ? 0.36 : 0) + 0.105 * speed + 0.12 * hit,
@@ -1068,6 +1021,7 @@ export function animateWarrior(
       front.rotation.x = Math.min(front.rotation.x, kneeLimit);
     }
   }
+  hero.motion.simulate(time, speed, jump, wind, pace, seated);
   const hand = limbs[f ? 1 : 0].hand;
   // Keep the blade in the local character frame regardless of world heading.
   weapon.quaternion
@@ -1113,13 +1067,15 @@ export function createClanRig(clan, options, tex) {
       const key = node.name || (detail ?? source);
       if (!palette.has(key)) {
         const color = source.color.getHex();
-        const material = source.clone();
+        const material = node.name === 'Face'
+          ? new T.MeshPhysicalMaterial({side: T.DoubleSide, ior: 1.4, specularIntensity: .64})
+          : source.clone();
         if (node.name === 'Face') {
           material.color.setHex(portrait.skin);
           material.map = tex.faces;
           material.vertexColors = true;
-          material.roughness = 0.54;
-          material.emissive.setHex(0x351913);
+          material.roughness = .48;
+          material.emissive.setHex(0x2d1512);
           express = faceExpression(material, hero.f, portrait.iris);
           material.metalness = 0;
         } else if (detail !== undefined) {

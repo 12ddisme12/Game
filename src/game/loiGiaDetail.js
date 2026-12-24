@@ -41,13 +41,29 @@ export function faceExpression(material, female, irisColor = 0x944d28) {
         pigment *= (1.-smoothstep(.028,.052,abs(pupil.y))) * (1.-blink);
         albedo = mix(albedo,irisTint*(.24+1.5*albedo.r),pigment*.84);
         float glint = distance(vec2(coord.x-side*eyeCenter-.5-2.*gaze+.012,coord.y-y-.014),vec2(0.));
-        albedo += vec3(.85,.78,.66)*(1.-smoothstep(.002,.009,glint))*open;
+        albedo += vec3(.96,.91,.83)*(1.-smoothstep(.003,.012,glint))*open;
+        float lower = length(pupil - vec2(.014,-.021));
+        albedo += irisTint*.42*(1.-smoothstep(.002,.012,lower))*open;
       }
       diffuseColor.rgb *= albedo;
+    `).replace('#include <roughnessmap_fragment>', `
+      #include <roughnessmap_fragment>
+      // Skin oils vary across the cheeks, nose, lips and tear line.
+      float tZone = (1.-smoothstep(.025,.15,x))*smoothstep(.26,.51,coord.y);
+      float wet = max(eye * (1.-smoothstep(.024,.056,abs(coord.y-y))),lip*.61);
+      vec2 grain = coord*vec2(282.,326.);
+      float detail = 1.-smoothstep(.25,1.25,length(fwidth(grain)));
+      float pores = sin(grain.x*3.+sin(grain.y*1.7))*cos(grain.y*2.3+sin(grain.x));
+      roughnessFactor = clamp(.54-.117*tZone-.29*wet+.063*pores*detail,.23,.62);
+    `).replace('#include <normal_fragment_maps>', `
+      #include <normal_fragment_maps>
+      normal = normalize(normal + vec3(pores, sin(grain.y*2.9),0.)*.019*detail*(1.-wet));
     `).replace('#include <opaque_fragment>', `
       float rim = pow(1.-clamp(dot(normal, normalize(vViewPosition)),0.,1.), 2.6);
       outgoingLight += vec3(.32,.125,.092)*diffuseColor.rgb*rim;
-      outgoingLight += vec3(.015,.006,.005)*lip;
+      float wrap = 1.-smoothstep(.02,.65,dot(normal,normalize(vViewPosition)));
+      outgoingLight += diffuseColor.rgb*vec3(.061,.018,.013)*wrap;
+      outgoingLight += vec3(.021,.003,.004)*lip;
       #include <opaque_fragment>
     `);
   };

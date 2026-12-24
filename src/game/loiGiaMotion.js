@@ -45,7 +45,9 @@ export function rigSurfaces(root, torso, robe, limbs, panels, cape, tail) {
     }
     chains.push({ anchor, bones, step, side, angles: new Float32Array(count), rates: new Float32Array(count) });
   }
-  panels.forEach((panel, i) => addChain(panel, 0.93 - Math.abs(i - 3) * 0.065, 0.29, 5, (i - 3) * 0.83 + Math.PI));
+  panels.forEach(panel => addChain(panel, panel.userData.drop, .255, 6, panel.rotation.y));
+  const ribbons = torso[0].children.filter(child => child.userData.side);
+  for (const ribbon of ribbons) addChain(ribbon, ribbon.userData.drop, .39, 5, ribbon.userData.side * .5);
   if (cape.children.length) addChain(cape, 1.36, -0.53, 6, Math.PI);
   addChain(tail, 1.32, -0.72, 6, Math.PI);
   root.updateMatrixWorld(true);
@@ -65,9 +67,17 @@ export function rigSurfaces(root, torso, robe, limbs, panels, cape, tail) {
   }
 
   let previousTime = 0;
+  let previousSpeed = 0;
   function simulate(time, speed, jump, twist, pace, seated) {
     const dt = T.MathUtils.clamp(time - previousTime, 0, 0.1);
     previousTime = time;
+    const impulse = T.MathUtils.clamp((speed - previousSpeed) / Math.max(dt, .016), -5, 5);
+    previousSpeed = speed;
+    // Follow the nearer thigh, keeping the hanging trim outside the moving hem.
+    for (const ribbon of ribbons) {
+      const front = panels[ribbon.userData.side > 0 ? 0 : 6];
+      ribbon.rotation.x = front.rotation.x - .027;
+    }
     const iterations = Math.max(1, Math.ceil(dt * 90));
     const h = dt / iterations;
     for (const {anchor, bones, angles, rates, side} of chains) {
@@ -75,15 +85,19 @@ export function rigSurfaces(root, torso, robe, limbs, panels, cape, tail) {
       const back = ponytail || anchor === cape;
       const stride = Math.sin(pace) * Math.sign(Math.sin(side));
       const flare = back ? 0 : Math.max(0, Math.cos(side) * stride) * speed;
-      const drive = (back ? 0.28 : -0.17 * Math.cos(side)) * (speed + jump)
-        - flare * 0.25 + 0.07 * Math.sin(3.7 * time + side);
+      const length = anchor.userData.drop ?? 1;
+      const flutter = Math.sin(3.7 * time + side) + .39 * Math.sin(7.3 * time + 2 * side);
+      const drive = (back ? .25 : -.16 * Math.cos(side)) * (speed + jump + impulse*.082)
+        - flare*.24 + flutter*.063 + Math.sin(side)*twist*.085;
+      const stiffness = (ponytail ? 182 : 133) / length;
+      const damping = 1.42 * Math.sqrt(stiffness);
       angles[0] = seated ? 0 : drive;
       // Damped angular springs. Substeps keep the chain stable on slow frames.
       for (let sub = 0; sub < iterations; sub++) {
         for (let i = 1; i < bones.length; i++) {
           const target = angles[i - 1] * 0.79;
-          rates[i] += ((target - angles[i]) * 155 - rates[i] * 17) * h;
-          angles[i] += rates[i] * h;
+          rates[i] += ((target - angles[i]) * stiffness - rates[i] * damping) * h;
+          angles[i] = T.MathUtils.clamp(angles[i] + rates[i] * h, -.275, .275);
         }
       }
       for (let i = 1; i < bones.length; i++) {
@@ -108,21 +122,23 @@ export function strands(parent, guides, hairColor = 0x211a2b) {
     const path = new T.CatmullRomCurve3(controls.map(p => new T.Vector3(...p)));
     const base = new T.Color(hairColor);
     const axis = new T.Vector3(0, 0, parent.name === 'Ponytail' ? -1 : 1);
-    for (let lock = 0; lock < 3; lock++) {
+    // Offset the highlight and twist on the highlight layer and flyaways.
+    const layers = spread < .02 ? 1 : 5;
+    for (let lock = 0; lock < layers; lock++) {
       for (let i = 0; i <= segments; i++) {
         const t = i / segments;
         const p = path.getPoint(t);
         path.getTangent(t, tangent);
         side.crossVectors(tangent,axis).normalize();
-        const shift = lock === 0 ? 0 : (lock === 1 ? .56 : -.63);
-        const width = spread * (lock ? .11 : .82) * Math.pow(1-t,.62) * (.43+Math.sin(t*2.8));
+        const shift = [0, .56, -.63, .88, -.93][lock] + .105*Math.sin(5*t+lock);
+        const width = spread * (lock > 2 ? .046 : lock ? .135 : .82) * Math.pow(1-t,.62) * (.43+Math.sin(t*2.8));
         for (let j = 0; j <= columns; j++) {
           const u = j / columns * 2 - 1;
           const v = p.clone().addScaledVector(side, u * width + shift * spread * Math.sin(t*2.83));
-          v.z += axis.z * (width*.34*(1-u*u) + lock*.002);
+          v.z += axis.z * (width*.34*(1-u*u) + lock*.0032);
           const glint = Math.exp(-(((t-.3-.048*u+.025*lock)/.093)**2));
           const fiber = .98 + .24*Math.sin(j*density*.74) + .16*Math.sin(j*3.7);
-          const tint = base.clone().multiplyScalar(fiber * (.82 + 1.67*glint + .37*lock));
+          const tint = base.clone().multiplyScalar(fiber * (.79 + 1.94*glint + .18*lock));
           const n = points.length/3;
           points.push(v.x,v.y,v.z);
           colors.push(tint.r,tint.g,tint.b);
@@ -137,7 +153,7 @@ export function strands(parent, guides, hairColor = 0x211a2b) {
   geometry.setIndex(triangles);
   geometry.computeVertexNormals();
   const material = new T.MeshStandardMaterial({
-    vertexColors: true, side: T.DoubleSide, roughness: 0.46, metalness: 0.17,
+    vertexColors: true, side: T.DoubleSide, roughness: .39, metalness: .06,
   });
   parent.add(new T.Mesh(geometry, material));
 }
