@@ -4,10 +4,10 @@ import type { OutfitStyle, PlayerPose, WeaponType } from '../shared/lore.ts';
 
 export interface CharacterRig {
   root: THREE.Group;
-  body: THREE.Group;
-  leftArm: THREE.Group;
-  rightArm: THREE.Group;
-  head: THREE.Group;
+  body: THREE.Group | THREE.Bone;
+  leftArm: THREE.Group | THREE.Bone;
+  rightArm: THREE.Group | THREE.Bone;
+  head: THREE.Group | THREE.Bone;
   auraRing: THREE.Mesh;
   weaponGroup: THREE.Group;
   setPose: (pose: PlayerPose, t: number, speed: number) => void;

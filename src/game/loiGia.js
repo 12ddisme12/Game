@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {joint, rigSurfaces, strands} from './loiGiaMotion.js';
 const pi = Math.PI,
   { sin, cos } = Math;
 const gold = 0xc78947,
@@ -146,33 +147,76 @@ function decorate(node, quadrant) {
 }
 
 function headDesign(head, f) {
-  head.scale.set(f ? 0.526 : 0.55, 0.61, 0.59);
+  head.scale.set(f ? 0.485 : 0.516, 0.566, 0.55);
   const face = oval(head, skin, 0, 0, 0, 0.279, 0.326, 0.276);
   face.name = 'Face';
   face.geometry = new T.SphereGeometry(1, 96, 72);
   const {position: pos, uv} = face.geometry.attributes;
+  const complexion = [];
+  const tone = new T.Color();
   const bell = (distance, radius) => Math.exp(-((distance / radius) ** 2));
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
     const jaw = Math.max(0, -y);
     pos.setX(i, x * (1 - (f ? 0.39 : 0.26) * jaw ** 1.45));
     const front = T.MathUtils.smoothstep(z, 0, 0.65);
-    const bridge = 0.135 * bell(x, 0.115) * bell(y + 0.21, 0.29);
-    const tip = 0.137 * bell(x, 0.141) * bell(y + 0.35, 0.084);
+    const bridge = 0.108 * bell(x, 0.115) * bell(y + 0.21, 0.29);
+    const tip = 0.098 * bell(x, 0.141) * bell(y + 0.35, 0.084);
     const socket = 0.056 * bell(Math.abs(x) - 0.41, 0.19) * bell(y + 0.075, 0.11);
     const lips = 0.032 * bell(x, 0.23) * bell(y + 0.56, 0.056);
-    const chin = 0.19 * bell(y + 0.77, 0.32) * bell(x, 0.6);
+    const chin = 0.156 * bell(y + 0.77, 0.32) * bell(x, 0.6);
     pos.setZ(i, z + front * (bridge + tip + chin + lips - socket));
     const azimuth = Math.atan2(x, z);
-    const u = T.MathUtils.clamp(0.5 + azimuth / 1.82, 0.006, 0.994);
-    const v = T.MathUtils.clamp(0.753 + 1.055 * y, 0.02, 0.98);
+    const blush = bell(Math.abs(x) - 0.52, 0.26) * bell(y + 0.26, 0.18) * front;
+    const hairShade = T.MathUtils.smoothstep(y, 0.13, 0.58);
+    const warmth = blush * (f ? 0.23 : 0.15) + 0.12 * hairShade;
+    tone.setRGB(1, 1 - warmth, 1 - 0.78 * warmth).multiplyScalar(1 - 0.24 * hairShade);
+    complexion.push(tone.r, tone.g, tone.b);
+    const eyeBand = bell(y + 0.06, 0.155);
+    const u = T.MathUtils.clamp(0.5 + azimuth / 1.89, 0.006, 0.994);
+    const v = T.MathUtils.clamp(0.747 + 1.02 * y - (y + 0.06) * 0.24 * eyeBand, 0.02, 0.98);
     uv.setXY(i, (Number(f) + u) / 2, v);
   }
+  face.geometry.setAttribute('color', new T.Float32BufferAttribute(complexion, 3));
   face.geometry.computeVertexNormals();
   oval(head, hair, 0, 0.09, -0.075, 0.306, 0.326, 0.3);
   oval(head, hair, 0, 0.32, -0.19, 0.15, 0.15, 0.15);
   taper(head, gold, 0, 0.396, -0.19, 0.11, 0.117, 0.055);
-  const tail = group(head, 0, 0.4, -0.2);
+  const tail = joint(head, 'Ponytail', 0, 0.4, -0.2);
+  const guides = [];
+  for (const s of [-1, 1]) {
+    const reach = f ? 0.63 : 0.43;
+    guides.push(
+      [[[0,0.36,0.07],[s*0.15,0.265,0.217],[s*0.25,0.057,0.18],
+        [s*0.272,-0.24,0.142],[s*0.224,-reach,0.215]], 36, 0.082],
+      [[[0,0.343,0.126],[s*0.115,0.254,0.232],[s*0.193,0.126,0.231],
+        [s*0.244,-0.063,0.165],[s*0.23,-0.27,0.175]], 24, 0.046],
+      [[[s*0.06,0.335,0.117],[s*0.215,0.25,0.117],[s*0.301,0.091,0.012],
+        [s*0.285,-0.21,-0.083],[s*0.335,-reach,-0.231]], 23, 0.067],
+    );
+    if (f) {
+      for (let i = 0; i < 3; i++) {
+        const x = s * (0.249 + 0.032 * i);
+        lock(head, gold, 0.019, [s*0.23,0.183,0.167],
+          [x,0.231,0.155], [x+s*0.061,0.27+0.044*i,0.124]);
+      }
+      jewel(head, red, s*0.247,0.196,0.178,0.038);
+      curve(head, gold, 0.004, [s*0.26,0.205,0.176],[s*0.326,0.041,0.15],[s*0.33,-0.154,0.136]);
+      jewel(head, 0x61ddcd, s*0.33,-0.166,0.136,0.022);
+    }
+  }
+  // Asymmetric bangs, with fine loose ends in front of the hairline.
+  guides.push(
+    [[[0.083,0.343,0.11],[0.01,0.276,0.229],[-0.115,0.159,0.267],
+      [-0.18,0.035,0.237],[-0.173,-0.091,0.234]], 27, f ? 0.041 : 0.075],
+    [[[0.095,0.335,0.109],[0.073,0.279,0.211],[0.043,0.156,0.282],
+      [0.063,f ? 0.088 : 0.013,0.28]], 12, 0.033],
+  );
+  strands(head, guides);
+  strands(tail, [-1,1].map(s => [
+    [[0,0,0],[s*0.061,0.074,-0.19],[s*0.108,-0.22,-0.45],
+     [s*0.128,-0.69,-0.66],[s*0.083+0.098,f ? -1.6 : -1.32,-0.79]], 62, 0.176
+  ]));
   for (let i = -2; i <= 2; i++) {
     lock(
       tail,
@@ -312,7 +356,7 @@ function headDesign(head, f) {
 function skirt(body, f) {
   const panels = [];
   for (let i = -3; i <= 3; i++) {
-    const panel = group(body, 0, 0.025, 0);
+    const panel = joint(body, 'Hem_' + (i + 3), 0, 0.025, 0);
     panel.rotation.y = i * 0.83 + pi;
     const geo = new T.PlaneGeometry(1, 1, 12, 14),
       pos = geo.attributes.position;
@@ -355,8 +399,10 @@ function skirt(body, f) {
 }
 export function warrior(f, kind = f ? 'spear' : 'sword') {
   const root = new T.Group(),
-    body = group(root, 0, 1.09, 0),
-    chest = group(body);
+    body = joint(root, 'Hips', 0, 1.09, 0),
+    spine = joint(body, 'Spine', 0, 0.22, 0),
+    ribs = joint(spine, 'Chest', 0, 0.22, 0),
+    chest = group(ribs, 0, -0.44, 0);
   root.name = f ? 'LoiGia_Thuong' : 'LoiGia_Dao';
   const coat = f ? red : 0x272437;
   const shoulder = f ? 0.239 : 0.29;
@@ -397,14 +443,18 @@ export function warrior(f, kind = f ? 'spear' : 'sword') {
     taper(chest, gold, 0, y, 0, 0.235, 0.235, 0.014, 0.8);
   jewel(chest, gold, 0, 0.08, 0.188, 0.078);
   jewel(chest, red, 0, 0.08, 0.241, 0.033);
-  const head = group(chest, 0, 0.868, 0),
+  const neck = joint(ribs, 'Neck', 0, 0.202, 0);
+  const head = joint(neck, 'Head', 0, 0.198, 0),
     tail = headDesign(head, f);
   const limbs = [];
   for (const s of [-1, 1]) {
-    const arm = group(chest, s * (f ? 0.236 : 0.294), 0.546, 0);
-    const elbow = group(arm, 0, -0.371, 0),
-      hand = group(elbow, 0, -0.353, 0);
-    taper(arm, coat, 0, -0.177, 0, 0.095, 0.108, 0.366);
+    const side = s < 0 ? 'Right' : 'Left';
+    const clavicle = joint(ribs, side + 'Clavicle', s * 0.073, 0.106);
+    const arm = joint(clavicle, side + 'UpperArm', s * (f ? 0.163 : 0.221));
+    const elbow = joint(arm, side + 'Forearm', 0, -0.371, 0),
+      hand = joint(elbow, side + 'Hand', 0, -0.353, 0);
+    const sleeve = mesh(arm, new T.CylinderGeometry(0.085, 0.095, 0.407, 22, 12),
+      coat, 0, -0.197, 0);
     // Overlapping curved pauldrons follow the arm instead of the torso.
     for (let plate = 0; plate < 3; plate++) {
       const width = 0.126 + plate * 0.01;
@@ -430,21 +480,21 @@ export function warrior(f, kind = f ? 'spear' : 'sword') {
       [0, -0.19, 0.088],
       [0.073, -0.043, 0.075],
     );
-    for (let finger = 0; finger < 4; finger++)
-      oval(
-        hand,
-        skin,
-        -s * 0.018,
-        0.033 - finger * 0.021,
-        0.034,
-        0.038,
-        0.014,
-        0.024,
-      );
-    oval(hand, skin, -s * 0.041, 0.027, 0.014, 0.019, 0.038, 0.027).rotation.z =
-      -s * 0.38;
-    const leg = group(body, s * 0.127, -0.015, 0),
-      knee = group(leg, 0, -0.511, 0);
+    const fingers = [];
+    for (const [index, name] of ['Index','Middle','Ring','Pinky','Thumb'].entries()) {
+      const thumb = index === 4;
+      const base = joint(hand, side + name, s * (thumb ? -0.041 : 0.016),
+        thumb ? 0.038 : 0.027 - index * 0.021, thumb ? 0.011 : 0.034);
+      base.rotation.z = thumb ? s * 1.18 : 0;
+      const links = [base];
+      for (let segment = 0; segment < 3; segment++) {
+        if (segment) links.push(joint(links[segment - 1], base.name + segment, -s * 0.022));
+        oval(links[segment], skin, -s * 0.011, 0, 0, 0.017, 0.011, 0.013);
+      }
+      fingers.push(links);
+    }
+    const leg = joint(body, side + 'Thigh', s * 0.127, -0.015, 0),
+      knee = joint(leg, side + 'Shin', 0, -0.511, 0);
     taper(leg, ink, 0, -0.252, 0, 0.132, 0.099, 0.514);
     taper(knee, 0x282030, 0, -0.218, 0, 0.11, 0.072, 0.447);
     for (const y of [-0.064, -0.36])
@@ -457,8 +507,11 @@ export function warrior(f, kind = f ? 'spear' : 'sword') {
       [0, -0.21, 0.094],
       [0.09, -0.071, 0.067],
     );
-    oval(knee, ink, 0, -0.446, 0.054, 0.093, 0.083, 0.17);
-    limbs.push({ s, arm, elbow, hand, leg, knee });
+    const foot = joint(knee, side + 'Foot', 0, -0.433);
+    const toes = joint(foot, side + 'Toes', 0, -0.026, 0.103);
+    oval(foot, ink, 0, -0.016, 0.021, 0.087, 0.086, 0.128);
+    oval(toes, ink, 0, -0.013, 0.043, 0.084, 0.055, 0.101);
+    limbs.push({ s, clavicle, arm, elbow, hand, fingers, leg, knee, foot, toes, sleeve });
   }
   const weapon = group(limbs[f ? 1 : 0].hand);
   if (kind === 'staff') {
@@ -490,7 +543,7 @@ export function warrior(f, kind = f ? 'spear' : 'sword') {
       [0, 0.477, 0.18],
     );
   }
-  const cape = group(chest, 0.13, 0.599, -0.134);
+  const cape = joint(ribs, 'Cape', 0.13, 0.159, -0.134);
   if (!f) {
     const cloth = new T.PlaneGeometry(0.52, 1.36, 16, 24);
     const vertices = cloth.attributes.position;
@@ -560,8 +613,9 @@ export function warrior(f, kind = f ? 'spear' : 'sword') {
     [0.28, -0.455, 0.285],
   );
   const panels = skirt(body, f);
+  const motion = rigSurfaces(root, [body, spine, ribs], robe, limbs, panels, cape, tail);
   return {
-    kind,
+    kind, spine, ribs, neck, motion,
     cape,
     root,
     body,
@@ -585,7 +639,7 @@ export function animateWarrior(
   phase,
   pose = 'idle',
 ) {
-  const { f, body, chest, head, tail, panels, limbs, weapon, cape, kind } =
+  const { f, body, head, tail, panels, limbs, weapon, cape, kind } =
     hero;
   const side = f ? 1 : -1;
   const breath = sin(3 * time);
@@ -598,35 +652,41 @@ export function animateWarrior(
     0.042 * speed * Math.cos(2 * pace) -
     0.1 * hit -
     (seated ? 0.66 : 0);
-  chest.rotation.set(
-    (bow ? 0.72 : 0) + 0.19 * speed + 0.12 * hit,
-    side * 1.13 * wind + 0.12 * sin(pace) * speed,
+  hero.motion.simulate(time, speed, jump, wind, pace, seated);
+  hero.spine.rotation.set((bow ? 0.39 : 0) + speed * 0.105, side * wind * 0.46, 0.014 * breath);
+  hero.ribs.rotation.set(
+    (bow ? 0.36 : 0) + 0.105 * speed + 0.12 * hit,
+    side * 0.67 * wind + 0.12 * sin(pace) * speed,
     0.047 * speed * cos(pace),
   );
+  hero.neck.rotation.set(-0.064 * speed, -hero.spine.rotation.y * 0.5, 0.018 * breath);
   head.rotation.set(
     -0.13 * speed + 0.07 * breath,
-    0.07 * sin(1.6 * time) - chest.rotation.y * 0.57,
+    0.07 * sin(1.6 * time) - hero.ribs.rotation.y * 0.57,
     0,
   );
   tail.rotation.set(
-    -0.13 * sin(time * 3) - speed * 0.78 - jump * 0.55,
+    -0.13 * sin(time * 3) + speed * 0.43 + jump * 0.35,
     0.16 * sin(time * 3) - wind * 0.8,
     0,
   );
   cape.rotation.set(
-    0.085 * sin(time * 3) + 0.38 * speed + 0.35 * jump,
+    seated ? 0.78 : 0.085 * sin(time * 3) + 0.38 * speed + 0.35 * jump + 0.24 * hit,
     0.16 * sin(time * 2) - wind * 0.4,
     0.07,
   );
   for (const [i, panel] of panels.entries()) {
     const step = sin(pace) * (i < 3 ? -1 : 1);
-    panel.rotation.x =
-      -(seated ? 1.18 : 0.044) -
-      0.048 * sin(time * 3 + i) -
-      0.34 * jump -
-      speed * (0.22 + 0.32 * Math.max(0, step));
+    // In meditation each panel fans out around its own seam at the waist.
+    panel.rotation.order = seated ? 'YXZ' : 'XYZ';
+    // Rear panels trail the legs, front panels lift with the leading thigh.
+    const rear = Math.abs(i - 3) <= 1;
+    const lift = rear
+      ? 0.4 * speed + 0.38 * hit + 0.29 * jump
+      : -0.34 * jump - speed * (0.22 + 0.32 * Math.max(0, step));
+    panel.rotation.x = seated ? -0.86 : lift - 0.044 - 0.048 * sin(time * 3 + i);
   }
-  for (const { s, arm, leg, knee, elbow } of limbs) {
+  for (const { s, arm, leg, knee, elbow, clavicle, fingers, hand, foot, toes } of limbs) {
     const stride = sin(pace) * s * speed;
     const lift = Math.max(0, cos(pace) * s) * speed;
     leg.rotation.set(
@@ -640,6 +700,17 @@ export function animateWarrior(
       s * (0.13 + 0.24 * hit),
     );
     knee.rotation.x = seated ? 1.98 : 0.044 + lift * 1.14 + jump * 0.82;
+    foot.rotation.x = seated ? 0.37 : -0.38 * lift + 0.25 * stride + 0.44 * jump;
+    toes.rotation.x = -0.27 * lift;
+    clavicle.rotation.z = s * (0.024 * breath + 0.13 * hit + 0.12 * jump);
+    hand.rotation.x = -0.08 + 0.09 * stride;
+    const grip = s === side && !bow && !seated;
+    for (const [index, links] of fingers.entries()) {
+      const curl = grip ? 0.68 : 0.28 + 0.07 * breath + 0.25 * hit;
+      links[0].rotation.y = s * (index === 4 ? 0.44 : 0.19);
+      links[1].rotation.y = -s * curl;
+      links[2].rotation.y = -s * curl * 0.73;
+    }
     arm.rotation.set(
       0.63 * stride - (s === side ? hit * 1.24 : hit * 0.41) - jump * 0.46,
       0,
@@ -684,7 +755,18 @@ export function createLoiGiaRig(options, tex) {
         if (node.name === 'Face') {
           material.color.setHex(0xfff5ed);
           material.map = tex.faces;
-          material.roughness = 0.7;
+          material.vertexColors = true;
+          material.roughness = 0.54;
+          material.emissive.setHex(0x351913);
+          material.onBeforeCompile = shader => {
+            // A narrow warm rim on grazing surfaces gives the cheeks softer edges.
+            shader.fragmentShader = shader.fragmentShader.replace(
+              '#include <opaque_fragment>',
+              `float rim = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.0);
+               outgoingLight += vec3(0.17, 0.051, 0.034) * diffuseColor.rgb * rim;
+               #include <opaque_fragment>`
+            );
+          };
           material.metalness = 0;
         } else if (detail !== undefined) {
           material.color.setHex(detail === 2 ? 0xe7d5ca : 0xf0dace);
@@ -785,6 +867,7 @@ export function createLoiGiaRig(options, tex) {
     root,
     body,
     head,
+    skeleton: hero.motion.skeleton,
     leftArm: limbs[0].arm,
     rightArm: limbs[1].arm,
     weaponGroup: weapon,
