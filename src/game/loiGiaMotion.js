@@ -98,7 +98,7 @@ export function rigSurfaces(root, torso, robe, limbs, panels, cape, tail) {
 
 // Sweep convex locks along each guide. A second, narrower strand follows
 // the outer edge. Vertex color resolves the highlights even at low resolution.
-export function strands(parent, guides) {
+export function strands(parent, guides, hairColor = 0x211a2b) {
   const points = [], colors = [], triangles = [];
   const segments = 30;
   const tangent = new T.Vector3();
@@ -106,7 +106,7 @@ export function strands(parent, guides) {
   const columns = 16;
   for (const [controls, density, spread] of guides) {
     const path = new T.CatmullRomCurve3(controls.map(p => new T.Vector3(...p)));
-    const base = new T.Color(0x211a2b);
+    const base = new T.Color(hairColor);
     const axis = new T.Vector3(0, 0, parent.name === 'Ponytail' ? -1 : 1);
     for (let lock = 0; lock < 3; lock++) {
       for (let i = 0; i <= segments; i++) {

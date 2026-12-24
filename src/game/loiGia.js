@@ -5,7 +5,6 @@ const pi = Math.PI,
   { sin, cos } = Math;
 const gold = 0xc78947,
   ink = 0x191828,
-  hair = 0x171423,
   red = 0x94132a,
   skin = 0xffcfb1,
   cream = 0xffe6cc,
@@ -157,11 +156,11 @@ function decorate(node, quadrant) {
 
 // Clan-specific details sit on the same animated joints as the original warrior.
 const designs = {
-  'tieu-thi': { sash: 0x9f6232, lining: 0x365991, stone: 0x42bda9, jaw: -.032, eyes: 1.84, length: .9 },
-  'duong-mon': { sash: 0x73ac99, lining: 0x164e50, stone: 0x8ae7cc, jaw: .034, eyes: 1.92, length: .72 },
-  'on-gia': { sash: 0xb193cf, lining: 0x724988, stone: 0x6ef2b6, jaw: .065, eyes: 1.97, length: 1.09 },
-  'am-ha': { sash: 0x6e1721, lining: 0x16131e, stone: 0xdd2034, jaw: -.048, eyes: 1.88, length: .84 },
-  'tuyet-nguyet': { sash: 0x68c2c9, lining: 0x96c9de, stone: 0x40cbd3, jaw: .025, eyes: 2, length: 1.18 },
+  'tieu-thi': { sash: 0x9f6232, lining: 0x365991, stone: 0x42bda9 },
+  'duong-mon': { sash: 0x73ac99, lining: 0x164e50, stone: 0x8ae7cc },
+  'on-gia': { sash: 0xb193cf, lining: 0x724988, stone: 0x6ef2b6 },
+  'am-ha': { sash: 0x6e1721, lining: 0x16131e, stone: 0xdd2034 },
+  'tuyet-nguyet': { sash: 0x68c2c9, lining: 0x96c9de, stone: 0x40cbd3 },
 };
 
 function headdress(head, f, look) {
@@ -179,6 +178,7 @@ function headdress(head, f, look) {
     curve(head,sash,.008,[-.24,-.071,.184],[0,-.058,.37],[.24,-.071,.184]);
     if (look.hasHat) {
       const hat = group(head,0,.31,-.04);
+      if (f) hat.scale.set(.79,.8,.79);
       hat.rotation.x = .075;
       taper(hat,robe,0,.089,0,.074,.78,.31);
       mesh(hat,new T.TorusGeometry(.778,.016,6,56),sash,0,-.066,0).rotation.x=pi/2;
@@ -193,6 +193,7 @@ function headdress(head, f, look) {
     return;
   }
   const crown = group(head,0,.357,.066);
+  if (f) crown.scale.set(1.13,.72,1);
   if (style === 'imperial') {
     taper(crown,robe,0,.067,0,.146,.183,.19,.88);
     for (const h of [-.012,.146]) taper(crown,gold,0,h,0,.185,.185,.024,.91);
@@ -287,8 +288,185 @@ function clanAccessories(chest,body,look) {
 }
 
 
-function headDesign(head, f, look) {
-  head.scale.set(f ? 0.478 : 0.505, 0.548, 0.555);
+// Dimensions are relative to the unscaled skeleton. Each pair shares a clan
+// insignia but has its own cut, hair arrangement and facial proportions.
+const portraits = {
+  'tieu-thi': {
+    male: {
+      height: 1.055, build: .91, hem: 1.03, mantle: 'royal',
+      jaw: .24, width: 1.01, nose: 1.09, eyes: 1.79, tilt: .18, lips: .96, skin: 0xffe5cf,
+      style: 'topknot', hair: 0x161322, iris: 0x995318, silk: 0x263567, accent: 0xe7b463,
+    },
+    female: {
+      height: .995, build: .84, hem: 1.11, mantle: 'phoenix',
+      jaw: .43, width: .94, nose: .93, eyes: 1.91, tilt: .26, lips: .86, skin: 0xfff3ed,
+      style: 'wings', hair: 0x352031, iris: 0x933529, silk: 0x762443, accent: 0xffce80,
+    },
+  },
+  'loi-gia': {
+    male: {
+      height: 1.03, build: 1, hem: .76, mantle: 'guard',
+      jaw: .19, width: 1.065, nose: 1.2, eyes: 1.91, tilt: .09, lips: 1.12, skin: 0xf6c3a0,
+      style: 'flame', hair: 0x4b2224, iris: 0xb84415, silk: 0x351a28, accent: 0xe95532,
+    },
+    female: {
+      height: .979, build: .88, hem: .84, mantle: 'rider',
+      jaw: .34, width: 1.035, nose: .95, eyes: 1.98, tilt: .1, lips: 1.08, skin: 0xffdbca,
+      style: 'high', hair: 0x611f2a, iris: 0xd2651d, silk: 0xba2437, accent: 0xff9b55,
+    },
+  },
+  'duong-mon': {
+    male: {
+      height: 1.017, build: .814, hem: .98, mantle: 'scholar',
+      jaw: .39, width: .94, nose: 1.035, eyes: 1.85, tilt: -.08, lips: .9, skin: 0xffefe6,
+      style: 'sweep', hair: 0x12283b, iris: 0x248779, silk: 0x123439, accent: 0x87ccac,
+    },
+    female: {
+      height: .949, build: .795, hem: .91, mantle: 'orchid',
+      jaw: .48, width: 1.02, nose: .81, eyes: 2.05, tilt: -.1, lips: .91, skin: 0xffe4d9,
+      style: 'twins', hair: 0x163e44, iris: 0x21899a, silk: 0x358076, accent: 0xb9f1d9,
+    },
+  },
+  'on-gia': {
+    male: {
+      height: .986, build: .939, hem: .87, mantle: 'herbalist',
+      jaw: .32, width: 1.09, nose: .97, eyes: 2.02, tilt: -.15, lips: 1.16, skin: 0xeeb796,
+      style: 'loose', hair: 0x583c37, iris: 0x77902d, silk: 0x563775, accent: 0xc89d65,
+    },
+    female: {
+      height: .963, build: .86, hem: 1.04, mantle: 'wisteria',
+      jaw: .3, width: 1.08, nose: .84, eyes: 1.92, tilt: -.06, lips: 1.01, skin: 0xffe7e6,
+      style: 'loops', hair: 0x492c60, iris: 0x824ec2, silk: 0x9261a3, accent: 0x8bebce,
+    },
+  },
+  'am-ha': {
+    male: {
+      height: 1.06, build: .867, hem: .62, mantle: 'blade',
+      jaw: .28, width: .96, nose: 1.13, eyes: 1.73, tilt: .3, lips: .92, skin: 0xf0d2be,
+      style: 'cropped', hair: 0x1c1824, iris: 0xba2a23, silk: 0x1a1924, accent: 0xa92731,
+    },
+    female: {
+      height: 1.007, build: .818, hem: .71, mantle: 'shadow',
+      jaw: .5, width: .97, nose: 1.1, eyes: 1.8, tilt: .35, lips: 1.13, skin: 0xffe5e2,
+      style: 'braid', hair: 0x352137, iris: 0xb14160, silk: 0x4d142b, accent: 0xe6445a,
+    },
+  },
+  'tuyet-nguyet': {
+    male: {
+      height: 1.072, build: .85, hem: 1.07, mantle: 'frost',
+      jaw: .36, width: .985, nose: 1.015, eyes: 1.97, tilt: .05, lips: .99, skin: 0xfff4eb,
+      style: 'cascade', hair: 0x435375, iris: 0x3073a6, silk: 0x44759e, accent: 0xb9f5ff,
+    },
+    female: {
+      height: 1.027, build: .79, hem: 1.12, mantle: 'lotus',
+      jaw: .45, width: .99, nose: .88, eyes: 2.01, tilt: .18, lips: .96, skin: 0xfff5f4,
+      style: 'moon', hair: 0x98a1bc, iris: 0x3f92c6, silk: 0xc5e4f3, accent: 0x55bcdb,
+    },
+  },
+};
+
+function hairstyle(head, tail, portrait, guides) {
+  const {style, hair, accent} = portrait;
+  const bun = (x,y,z,r) => {
+    oval(head,hair,x,y,z,r,r*1.12,r);
+    taper(head,gold,x,y-.036,z,r*.99,r*.95,.025);
+  };
+  const parted = ['topknot','wings','cascade','moon'].includes(style);
+  const side = ['sweep','braid','high'].includes(style) ? -1 : 1;
+  if (!parted) {
+    const fringe = style === 'cropped' || style === 'flame';
+    for (let i=0; i<5; i++) {
+      const x = side*(.09-i*.046);
+      const end = fringe ? x-.046 : -.24*side;
+      guides.push([[[x,.35,.1],[x*.76,.244,.239],[(x+end)*.5,.15,.274],
+        [end,fringe ? .028+.056*sin(i*2) : -.035-i*.054,fringe ? .296 : .192]],19,.048]);
+    }
+  }
+  for (const s of [-1,1]) {
+    if (style === 'wings' || style === 'twins') {
+      const high = style === 'wings';
+      bun(s*(high ? .218 : .304),high ? .347 : .194,-.082,high ? .132 : .116);
+      curve(head,accent,.01,[s*.23,.29,.08],[s*.38,.225,.025],[s*.399,-.33,-.036]);
+      jewel(head,gold,s*.399,-.35,-.036,.036);
+    }
+    if (style === 'loops' || style === 'moon') {
+      const ring = mesh(head,new T.TorusGeometry(.124,.036,10,32),hair,s*.255,.242,-.053);
+      ring.scale.y = style === 'loops' ? 1.5 : .8;
+      ring.rotation.z = -s*.65;
+      for (let j=0;j<5;j++) {
+        const a = j*2*pi/5;
+        oval(head,accent,s*.302+.045*cos(a),.19+.045*sin(a),.134,.03,.032,.023);
+      }
+      jewel(head,gold,s*.302,.19,.151,.037);
+    }
+    if (['loose','cascade','moon','twins','wings'].includes(style)) {
+      const length = style === 'loose' ? .58 : style === 'twins' ? .86 : 1.27;
+      guides.push([[[s*.16,.263,-.04],[s*.296,-.08,.088],[s*.36,-.41,.29],
+        [s*.391,-length*.83,.43],[s*.31,-length,.484]],31,.088]);
+    }
+  }
+  if (style === 'topknot' || style === 'high') bun(0,.446,-.165,.124);
+  if (style === 'braid') {
+    for (let i=0;i<18;i++) {
+      const x = .301+.11*sin(i*.19)+.035*cos(i*pi);
+      oval(head,hair,x,-.07*i,.057+.029*i,.091-i*.003,.094,.076).rotation.z=.62*cos(i*pi);
+    }
+    jewel(head,accent,.396,-1.26,.556,.065);
+  }
+  if (style === 'flame') {
+    for (let i=-3;i<=3;i++) {
+      lock(head,hair,.074,[0,.27,0],[i*.064,.367,-.093],[i*.113,.535-.035*Math.abs(i),-.231]);
+    }
+  }
+  const short = ['topknot','cropped','loose','twins','braid'].includes(style);
+  tail.scale.set(style === 'cascade' ? 1.6 : 1,short ? .43 : style === 'high' ? 1.13 : 1,short ? .61 : 1);
+  strands(head,guides,hair);
+}
+
+function costume(chest, body, portrait) {
+  const {mantle, silk, accent} = portrait;
+  const pair = [-1,1];
+  const drape = (sign,width,length) => {
+    sash(body,[[sign*.088,.118,.189],[sign*.134,-.044,.211],
+      [sign*.155,-length*.51,.307],[sign*.212,-length,.403]],
+      width,material(silk),material(accent));
+    jewel(body,accent,sign*.212,-length,.412,.024);
+  };
+  const collar = (high,low) => {
+    for (const s of pair) {
+      sash(chest,[[s*.102,.633,.068],[s*.153,high,.149],[s*.112,low+.065,.199],
+        [0,low,.216]],.034,material(silk),material(accent));
+    }
+  };
+  const petals = (s,count) => {
+    for(let j=0;j<count;j++) {
+      const leaf = oval(chest,j%2 ? accent : silk,s*(.156+.031*j),.514+.019*j,.163,.038,.115,.026);
+      leaf.rotation.z=-s*(.38+.19*j);
+    }
+    jewel(chest,gold,s*.18,.493,.192,.036);
+  };
+  switch (mantle) {
+    case 'royal': collar(.57,.35); drape(1,.079,.71); break;
+    case 'phoenix': for (const s of pair) { petals(s,6); drape(s,.048,.83); } break;
+    case 'guard': collar(.58,.394); petals(-1,3); break;
+    case 'rider': petals(1,5); drape(-1,.053,.495); break;
+    case 'scholar': collar(.55,.309); break;
+    case 'orchid': petals(1,4); drape(1,.036,.635); break;
+    case 'herbalist': drape(1,.067,.47); break;
+    case 'wisteria': for (const s of pair) drape(s,.041,.727); break;
+    case 'blade': collar(.63,.471); break;
+    case 'shadow': petals(-1,5); drape(1,.043,.409); break;
+    case 'frost': collar(.538,.364); drape(-1,.068,.77); break;
+    case 'lotus': for (const s of pair) { petals(s,4); drape(s,.033,.88); } break;
+  }
+}
+
+
+function headDesign(head, f, look, portrait) {
+  const hair = portrait.hair;
+  // Keep head proportions independent of shoulder width.
+  const width = (f ? .431 : .456) * portrait.width;
+  head.scale.set(width / portrait.build, .501, .502 / Math.sqrt(portrait.build));
   const face = oval(head, skin, 0, 0, 0, 0.279, 0.326, 0.276);
   face.name = 'Face';
   face.geometry = new T.SphereGeometry(1, 96, 72);
@@ -299,14 +477,14 @@ function headDesign(head, f, look) {
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
     const jaw = Math.max(0, -y);
-    pos.setX(i, x * (1 - ((f ? 0.42 : 0.29) + (look?.jaw ?? 0)) * jaw ** 1.45));
+    pos.setX(i, x * (1 - portrait.jaw * jaw ** 1.45));
     const front = T.MathUtils.smoothstep(z, 0, 0.65);
     const bridge = 0.13 * bell(x, 0.115) * bell(y + 0.21, 0.29);
     const tip = 0.107 * bell(x, 0.141) * bell(y + 0.35, 0.084);
     const socket = 0.056 * bell(Math.abs(x) - 0.41, 0.19) * bell(y + 0.075, 0.11);
     const lips = 0.032 * bell(x, 0.23) * bell(y + 0.56, 0.056);
     const chin = 0.171 * bell(y + 0.77, 0.32) * bell(x, 0.6);
-    pos.setZ(i, z + front * (bridge + tip + chin + lips - socket));
+    pos.setZ(i, z + front * ((bridge + tip) * portrait.nose + chin + lips * portrait.lips - socket));
     const azimuth = Math.atan2(x, z);
     const blush = bell(Math.abs(x) - 0.52, 0.26) * bell(y + 0.26, 0.18) * front;
     const hairShade = T.MathUtils.smoothstep(y, 0.13, 0.58);
@@ -314,8 +492,12 @@ function headDesign(head, f, look) {
     tone.setRGB(1, 1 - warmth, 1 - 0.78 * warmth).multiplyScalar(1 - 0.24 * hairShade);
     complexion.push(tone.r, tone.g, tone.b);
     const eyeBand = bell(y + 0.06, 0.155);
-    const u = T.MathUtils.clamp(0.5 + azimuth / (look?.eyes ?? 1.89), 0.006, 0.994);
-    const v = T.MathUtils.clamp(0.747 + 1.043 * y - (y + 0.06) * 0.295 * eyeBand, 0.02, 0.98);
+    const mouth = bell(y + .56, .165);
+    const span = T.MathUtils.lerp(portrait.eyes, 1.86 * portrait.lips, mouth);
+    const u = T.MathUtils.clamp(.5 + azimuth / span, .006, .994);
+    const slant = portrait.tilt * (Math.abs(u-.5)-.246) * bell(y+.025,.24);
+    const brow = bell(y-.08,.079) * (.97-portrait.width) * .36;
+    const v = T.MathUtils.clamp(0.747 - slant + brow + 1.043 * y - (y + 0.06) * 0.295 * eyeBand, 0.02, 0.98);
     uv.setXY(i, (Number(f) + u) / 2, v);
   }
   face.geometry.setAttribute('color', new T.Float32BufferAttribute(complexion, 3));
@@ -324,10 +506,10 @@ function headDesign(head, f, look) {
   oval(head, hair, 0, 0.32, -0.19, 0.15, 0.15, 0.15);
   taper(head, gold, 0, 0.396, -0.19, 0.11, 0.117, 0.055);
   const tail = joint(head, 'Ponytail', 0, 0.4, -0.2);
-  if (look) tail.scale.y = look.length;
+
   const guides = [];
   for (const s of [-1, 1]) {
-    const reach = f ? 0.63 : 0.43;
+    const reach = f ? portrait.hem * .66 : portrait.hem * .47;
     guides.push(
       [[[0,0.36,0.07],[s*0.15,0.265,0.217],[s*0.25,0.057,0.18],
         [s*0.272,-0.24,0.142],[s*0.224,-reach,0.215]], 36, 0.082],
@@ -348,14 +530,7 @@ function headDesign(head, f, look) {
       jewel(head, 0x61ddcd, s*0.33,-0.166,0.136,0.022);
     }
   }
-  // Asymmetric bangs, with fine loose ends in front of the hairline.
-  guides.push(
-    [[[0.083,0.343,0.11],[0.01,0.276,0.229],[-0.131,0.176,0.258],
-      [-0.195,0.041,0.221],[-0.208,-0.13,0.198]], 27, f ? 0.041 : 0.075],
-    [[[0.081,0.37,0.081],[0.117,0.252,0.222],[0.141,0.179,0.245],
-      [0.156,f ? 0.064 : 0.007,0.249]], 12, f ? 0.027 : 0.044],
-  );
-  strands(head, guides);
+  hairstyle(head, tail, portrait, guides);
   if (look) {
     headdress(head,f,look);
   } else {
@@ -390,11 +565,11 @@ function headDesign(head, f, look) {
   strands(tail, [-1,1].map(s => [
     [[0,0,0],[s*0.061,0.074,-0.19],[s*0.108,-0.22,-0.45],
      [s*0.128,-0.69,-0.66],[s*0.083+0.098,f ? -1.6 : -1.32,-0.79]], 62, 0.176
-  ]));
+  ]), hair);
   for (let i = -2; i <= 2; i++) {
     lock(
       tail,
-      i === 1 ? 0x36283a : hair,
+      hair,
       0.069,
       [0, 0, 0],
       [i * 0.036, 0.048, -0.18],
@@ -405,7 +580,7 @@ function headDesign(head, f, look) {
   }
   curve(
     tail,
-    red,
+    portrait.accent,
     0.025,
     [0, 0, 0],
     [0.17, 0.025, -0.14],
@@ -415,7 +590,7 @@ function headDesign(head, f, look) {
   for (let i = -4; i <= 4; i++) {
     lock(
       tail,
-      i % 2 ? 0x21192b : 0x30243a,
+      hair,
       0.039,
       [0, 0, 0],
       [i * 0.031, 0.066, -0.16],
@@ -450,7 +625,7 @@ function headDesign(head, f, look) {
     for (let i = 0; i < 4; i++) {
       lock(
         head,
-        i === 2 ? 0x302236 : hair,
+        hair,
         0.048,
         [s * 0.032, 0.33, -0.09],
         [s * (0.06 + i * 0.031), 0.266, 0.15],
@@ -490,7 +665,7 @@ function headDesign(head, f, look) {
   for (let i = 0; i < 3; i++)
     lock(
       head,
-      0x332737,
+      hair,
       0.012,
       [-0.023, 0.32, 0.083],
       [-0.11 - i * 0.022, 0.254, 0.165],
@@ -499,10 +674,10 @@ function headDesign(head, f, look) {
     );
   return tail;
 }
-function skirt(body, f, look) {
+function skirt(body, f, look, portrait) {
   const panels = [];
-  const length = look?.style === 'assassin' ? .67 : 1;
-  const fullness = look?.style === 'celestial' ? .31 : .252;
+  const length = portrait.hem;
+  const fullness = f ? .285 : .217;
   for (let i = -3; i <= 3; i++) {
     const panel = joint(body, 'Hem_' + (i + 3), 0, 0.025, 0);
     panel.rotation.y = i * 0.83 + pi;
@@ -522,7 +697,7 @@ function skirt(body, f, look) {
     const cloth = mesh(
       panel,
       geo,
-      look ? (i%2 ? look.robe : look.lining) :
+      look ? (i%2 ? look.robe : portrait.silk) :
         f ? (Math.abs(i) === 3 ? cream : red) : i < 1 ? 0x861428 : ink,
     );
     if (!look && (Math.abs(i) < 3 || !f)) decorate(cloth, f || i === 0 ? 0 : 1);
@@ -540,6 +715,7 @@ function skirt(body, f, look) {
   return panels;
 }
 export function warrior(f, kind = f ? 'spear' : 'sword', look = null) {
+  const portrait = portraits[look?.id ?? 'loi-gia'][f ? 'female' : 'male'];
   const root = new T.Group(),
     body = joint(root, 'Hips', 0, 1.09, 0),
     spine = joint(body, 'Spine', 0, 0.22, 0),
@@ -547,7 +723,9 @@ export function warrior(f, kind = f ? 'spear' : 'sword', look = null) {
     chest = group(ribs, 0, -0.44, 0);
   root.name = f ? 'LoiGia_Thuong' : 'LoiGia_Dao';
   if (look) root.name = look.id + (f ? '_Nu' : '_Nam');
-  const coat = look?.robe ?? (f ? red : 0x272437);
+  body.scale.set(portrait.build,1,Math.sqrt(portrait.build));
+  const coat = f ? portrait.silk : look?.robe ?? 0x272437;
+  costume(chest,body,portrait);
   const shoulder = f ? 0.215 : 0.274;
   const tunic = new T.LatheGeometry([
     new T.Vector2(f ? 0.14 : 0.173, 0.05),
@@ -573,7 +751,7 @@ export function warrior(f, kind = f ? 'spear' : 'sword', look = null) {
       [-s*.019,.395,shoulder*.62+.01+overlap],
       [-s*.083,.306,shoulder*.54+.009+overlap],
       [-s*.133,.115,.094],
-    ], f ? .046 : .052, material(look?.sash ?? (f ? cream : ink)), material(gold));
+    ], f ? .046 : .052, material(f ? portrait.accent : look?.sash ?? ink), material(gold));
     curve(chest, gold, .004,[s*.093,.65,.105],[s*.169,.545,.138],
       [s*.158,.426,.154],[s*.104,.406,.181],[0,.36,.205]);
   }
@@ -591,7 +769,7 @@ export function warrior(f, kind = f ? 'spear' : 'sword', look = null) {
   jewel(chest, red, 0, 0.08, 0.251, 0.033);
   const neck = joint(ribs, 'Neck', 0, 0.202, 0);
   const head = joint(neck, 'Head', 0, 0.214, 0),
-    tail = headDesign(head, f, look);
+    tail = headDesign(head, f, look, portrait);
   const limbs = [];
   for (const s of [-1, 1]) {
     const side = s < 0 ? 'Right' : 'Left';
@@ -722,7 +900,7 @@ export function warrior(f, kind = f ? 'spear' : 'sword', look = null) {
     }
     cloth.computeVertexNormals();
     if (look) {
-      mesh(cape,cloth,look.lining);
+      mesh(cape,cloth,portrait.silk);
     } else decorate(mesh(cape, cloth, 0x74162a), 0);
     const sample = (i) => [
       vertices.getX(i),
@@ -770,10 +948,10 @@ export function warrior(f, kind = f ? 'spear' : 'sword', look = null) {
     [0.26, -0.311, 0.248],
     [0.28, -0.455, 0.285],
   );
-  const panels = skirt(body, f, look);
+  const panels = skirt(body, f, look, portrait);
   const motion = rigSurfaces(root, [body, spine, ribs], robe, limbs, panels, cape, tail);
   return {
-    kind, spine, ribs, neck, motion,
+    kind, spine, ribs, neck, motion, portrait,
     cape,
     root,
     body,
@@ -915,12 +1093,13 @@ export function createClanRig(clan, options, tex) {
   } : null;
   const hero = warrior(Boolean(options.isFemale), options.weapon, look);
   const { root, body, head, limbs, weapon } = hero;
-  root.scale.setScalar(0.96);
+  const {portrait} = hero;
+  root.scale.setScalar(.96 * portrait.height);
   // Each rig owns its material instances. Only texture maps come from the world.
   let express;
   const palette = new Map();
   const round = sphere.clone();
-  const fabrics = new Set([ink, cream, red, 0x74162a, 0x861428, 0x272437]);
+  const fabrics = new Set([portrait.silk, ink, cream, red, 0x74162a, 0x861428, 0x272437]);
   if (look) {
     fabrics.add(look.robe);
     fabrics.add(look.sash);
@@ -936,12 +1115,12 @@ export function createClanRig(clan, options, tex) {
         const color = source.color.getHex();
         const material = source.clone();
         if (node.name === 'Face') {
-          material.color.setHex(0xfff3ee);
+          material.color.setHex(portrait.skin);
           material.map = tex.faces;
           material.vertexColors = true;
           material.roughness = 0.54;
           material.emissive.setHex(0x351913);
-          express = faceExpression(material, hero.f);
+          express = faceExpression(material, hero.f, portrait.iris);
           material.metalness = 0;
         } else if (detail !== undefined) {
           material.color.setHex(detail === 2 ? 0xb4acb7 : 0xe0c5c0);
@@ -964,6 +1143,7 @@ export function createClanRig(clan, options, tex) {
             material.emissive.setHex(0x543010);
           }
         } else if (color === skin) {
+          material.color.multiply(new T.Color(portrait.skin));
           material.roughness = 0.67;
           material.emissive.set(0x371815);
         }

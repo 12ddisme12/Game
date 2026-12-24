@@ -1,14 +1,15 @@
 import * as T from 'three';
 
 // The left and right halves of the face atlas have different eye heights.
-export function faceExpression(material, female) {
+export function faceExpression(material, female, irisColor = 0x944d28) {
   const blink = {value: 0};
   const smile = {value: 0};
   const gaze = {value: 0};
   material.onBeforeCompile = shader => {
-    Object.assign(shader.uniforms, {blink, smile, gaze, female: {value: Number(female)}});
+    Object.assign(shader.uniforms, {blink, smile, gaze, irisTint: {value: new T.Color(irisColor)}, female: {value: Number(female)}});
     shader.fragmentShader = `
       uniform float blink, smile, gaze, female;
+      uniform vec3 irisTint;
     ` + shader.fragmentShader.replace('#include <map_fragment>', `
       vec2 coord = vec2(2.0*vMapUv.x-female,vMapUv.y);
       float side = sign(coord.x-0.5);
@@ -34,6 +35,11 @@ export function faceExpression(material, female) {
         float lash = 1.-smoothstep(.003,.009,abs(coord.y-seam));
         closing = mix(closing,vec3(.045,.012,.019),lash*blink);
         albedo = mix(albedo,closing,eye*smoothstep(.0,.32,blink));
+        vec2 pupil = vec2(coord.x-side*eyeCenter-.5-2.*gaze,coord.y-y);
+        float radius = length(pupil);
+        float pigment = smoothstep(.012,.023,radius)*(1.-smoothstep(.038,.052,radius));
+        pigment *= (1.-smoothstep(.028,.052,abs(pupil.y))) * (1.-blink);
+        albedo = mix(albedo,irisTint*(.24+1.5*albedo.r),pigment*.84);
         float glint = distance(vec2(coord.x-side*eyeCenter-.5-2.*gaze+.012,coord.y-y-.014),vec2(0.));
         albedo += vec3(.85,.78,.66)*(1.-smoothstep(.002,.009,glint))*open;
       }
