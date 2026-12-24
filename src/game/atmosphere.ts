@@ -8,10 +8,11 @@ export interface SkySystem {
   dispose: () => void;
 }
 
-export function createWuxiaSkyDome(): SkySystem {
+export function createWuxiaSkyDome(landscape: THREE.Texture): SkySystem {
   const geo = new THREE.SphereGeometry(210, 36, 24);
   const uniforms = {
     uTime: { value: 0 },
+    uPeaks: { value: landscape },
     uZenith: { value: new THREE.Color('#091324') },
     uHorizon: { value: new THREE.Color('#273d5c') },
     uSunColor: { value: new THREE.Color('#fff1cc') },
@@ -34,6 +35,7 @@ export function createWuxiaSkyDome(): SkySystem {
     `,
     fragmentShader: /* glsl */ `
       uniform float uTime;
+      uniform sampler2D uPeaks;
       uniform vec3 uZenith;
       uniform vec3 uHorizon;
       uniform vec3 uSunColor;
@@ -100,6 +102,13 @@ export function createWuxiaSkyDome(): SkySystem {
           col = mix(col, cloudCol, cloud * mix(0.62, 0.42, uNightFactor));
         }
 
+        // Mirrored panorama joins seamlessly around the valley at every heading.
+        float longitude = atan(d.x, -d.z) / 3.14159265;
+        float u = 1.0 - abs(mod(longitude * 2.0 + 0.46, 2.0) - 1.0);
+        float v = 0.13 + d.y * 1.65;
+        vec3 peaks = texture2D(uPeaks, vec2(u, clamp(v, 0., 1.))).rgb;
+        peaks *= mix(vec3(1.0, 0.97, 0.92), vec3(0.055, 0.105, 0.22), uNightFactor);
+        col = mix(col, peaks, (1.0 - smoothstep(0.82, 1., v)) * smoothstep(-0.1, 0.1, v));
         // Twinkling starfield at night
         if (uNightFactor > 0.05 && d.y > 0.08) {
           vec2 suv = floor(d.xz / (d.y + 0.35) * 145.0);
@@ -112,6 +121,8 @@ export function createWuxiaSkyDome(): SkySystem {
         }
 
         gl_FragColor = vec4(col, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
       }
     `,
   });
@@ -201,8 +212,8 @@ export function createKarstMountainRange(): THREE.Group {
   };
 
   // Inner craggy ridge + grand distant alpine backdrop
-  buildRing(22, 98, 114, 24, 42, 1.3, 0.62);
-  buildRing(24, 128, 152, 42, 68, 4.9, 0.56);
+  buildRing(22, 98, 114, 9, 17, 1.3, 0.62);
+  buildRing(24, 128, 152, 15, 24, 4.9, 0.56);
 
   return group;
 }
@@ -510,6 +521,23 @@ export function createImperialArchway(tex: ProceduralTexturePack): THREE.Group {
     roughness: 0.4,
   });
 
+  const carving = new THREE.MeshStandardMaterial({
+    map: tex.ornaments, bumpMap: tex.ornaments, bumpScale: 0.028,
+    roughness: 0.52, metalness: 0.18,
+  });
+  function panel(width: number, height: number, depth: number, x: number, y: number, z: number) {
+    const geometry = new THREE.BoxGeometry(width, height, depth);
+    const uv = geometry.attributes.uv;
+    for (let i = 0; i < uv.count; i++) {
+      uv.setXY(i, 0.505 + uv.getX(i) * 0.49, 0.005 + uv.getY(i) * 0.49);
+    }
+    const piece = new THREE.Mesh(geometry, carving);
+    piece.position.set(x, y, z);
+    piece.castShadow = true;
+    g.add(piece);
+    return piece;
+  }
+
   // 4 grand crimson pillars on carved white marble plinths
   const pillarXs = [-6.4, -2.55, 2.55, 6.4];
   for (let i = 0; i < pillarXs.length; i++) {
@@ -531,6 +559,15 @@ export function createImperialArchway(tex: ProceduralTexturePack): THREE.Group {
     col.position.set(px, 0.78 + ph * 0.5, 0);
     col.castShadow = true;
     g.add(col);
+    for (const y of [1.19, 1.34, ph - 0.73, ph - 0.27]) {
+      const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.342, 0.343, 0.065, 24), goldMat);
+      collar.position.set(px, y, 0);
+      g.add(collar);
+    }
+    for (let tier = 0; tier < 3; tier++) {
+      panel(0.74 + tier * 0.34, 0.18, 0.78 + tier * 0.25, px, ph - 0.14 + tier * 0.21, 0);
+    }
+    panel(0.31, ph - 2.27, 0.067, px, ph * 0.5 + 0.35, 0.302);
   }
 
   // Carved marble side balustrades & guardian stone plinth lions
@@ -539,6 +576,8 @@ export function createImperialArchway(tex: ProceduralTexturePack): THREE.Group {
     wall.position.set(sx, 0.55, 0);
     wall.castShadow = true;
     g.add(wall);
+    for (let n = -1; n <= 1; n++) panel(1.02, 0.74, 0.5, sx + n*1.07, 0.6, 0);
+    panel(3.53, 0.135, 0.65, sx, 1.14, 0);
   }
   for (const lx of [-3.4, 3.4]) {
     const ped = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.65, 1.15), marbleMat);
@@ -560,6 +599,8 @@ export function createImperialArchway(tex: ProceduralTexturePack): THREE.Group {
   mainBeam.position.set(0, 6.25, 0);
   mainBeam.castShadow = true;
   g.add(mainBeam);
+  panel(6.21, 0.65, 0.66, 0, 6.25, 0);
+  panel(5.3, 0.14, 0.45, 0, 5.66, 0);
   const plaque = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.92, 0.76), goldMat);
   plaque.position.set(0, 6.32, 0);
   g.add(plaque);
@@ -579,6 +620,12 @@ export function createImperialArchway(tex: ProceduralTexturePack): THREE.Group {
     const sb = new THREE.Mesh(new THREE.BoxGeometry(4.1, 0.56, 0.48), redMat);
     sb.position.set(sx, 4.95, 0);
     g.add(sb);
+    for (let i = -1; i <= 1; i++) panel(1.25, 0.53, 0.53, sx + i*1.26, 4.95, 0);
+    panel(3.9, 0.18, 0.4, sx, 4.15, 0);
+    for (const sign of [-1,1]) {
+      const bracket = panel(1.2, 0.22, 0.37, sx + sign*1.26, 3.72, 0);
+      bracket.rotation.z = -sign * 0.68;
+    }
   }
 
   // Helper for true concave curved swept glazed gate roof tier
@@ -587,6 +634,14 @@ export function createImperialArchway(tex: ProceduralTexturePack): THREE.Group {
     const hip = new THREE.Mesh(buildConcaveRoofGeometry(w, d, 1.55), roofMat);
     hip.castShadow = true;
     rg.add(hip);
+    for (const sign of [-1, 1]) {
+      const edge = Array.from({length: 25}, (_, i) => {
+        const t = i / 12 - 1;
+        return new THREE.Vector3(t*w/2, 0.71*Math.abs(t)**1.6, sign*d/2);
+      });
+      const line = new THREE.CatmullRomCurve3(edge);
+      rg.add(new THREE.Mesh(new THREE.TubeGeometry(line, 36, 0.055, 8, false), goldMat));
+    }
     const ridge = new THREE.Mesh(new THREE.BoxGeometry(w * 0.42, 0.24, 0.28), goldMat);
     ridge.position.y = 1.56;
     rg.add(ridge);

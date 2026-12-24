@@ -134,19 +134,39 @@ function lock(parent, color, width, ...points) {
   geometry.computeVertexNormals();
   return mesh(parent, geometry, color);
 }
+// Atlas quadrants: phoenix silk, dragon silk, scale armour, painted timber.
+function decorate(node, quadrant) {
+  const uv = node.geometry.attributes.uv;
+  for (let i = 0; i < uv.count; i++) {
+    uv.setXY(i, (quadrant % 2) * 0.5 + 0.005 + uv.getX(i) * 0.49,
+      (quadrant < 2 ? 0.5 : 0) + 0.005 + uv.getY(i) * 0.49);
+  }
+  node.userData.ornament = quadrant;
+  return node;
+}
+
 function headDesign(head, f) {
-  head.scale.set(f ? 0.56 : 0.579, 0.616, 0.604);
+  head.scale.set(f ? 0.526 : 0.55, 0.61, 0.59);
   const face = oval(head, skin, 0, 0, 0, 0.279, 0.326, 0.276);
-  face.geometry = new T.SphereGeometry(1, 80, 64);
-  const pos = face.geometry.attributes.position;
+  face.name = 'Face';
+  face.geometry = new T.SphereGeometry(1, 96, 72);
+  const {position: pos, uv} = face.geometry.attributes;
+  const bell = (distance, radius) => Math.exp(-((distance / radius) ** 2));
   for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i), y = pos.getY(i);
-    pos.setX(i, x * (1 + 0.39 * Math.min(0, y)));
-    if (pos.getZ(i) > 0) {
-      const bridge = 0.082 * Math.exp(-((x / 0.09) ** 2 + ((y + 0.21) / 0.28) ** 2));
-      const tip = 0.079 * Math.exp(-((x / 0.12) ** 2 + ((y + 0.36) / 0.08) ** 2));
-      pos.setZ(i, pos.getZ(i) + bridge + tip);
-    }
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+    const jaw = Math.max(0, -y);
+    pos.setX(i, x * (1 - (f ? 0.39 : 0.26) * jaw ** 1.45));
+    const front = T.MathUtils.smoothstep(z, 0, 0.65);
+    const bridge = 0.135 * bell(x, 0.115) * bell(y + 0.21, 0.29);
+    const tip = 0.137 * bell(x, 0.141) * bell(y + 0.35, 0.084);
+    const socket = 0.056 * bell(Math.abs(x) - 0.41, 0.19) * bell(y + 0.075, 0.11);
+    const lips = 0.032 * bell(x, 0.23) * bell(y + 0.56, 0.056);
+    const chin = 0.19 * bell(y + 0.77, 0.32) * bell(x, 0.6);
+    pos.setZ(i, z + front * (bridge + tip + chin + lips - socket));
+    const azimuth = Math.atan2(x, z);
+    const u = T.MathUtils.clamp(0.5 + azimuth / 1.82, 0.006, 0.994);
+    const v = T.MathUtils.clamp(0.753 + 1.055 * y, 0.02, 0.98);
+    uv.setXY(i, (Number(f) + u) / 2, v);
   }
   face.geometry.computeVertexNormals();
   oval(head, hair, 0, 0.09, -0.075, 0.306, 0.326, 0.3);
@@ -227,30 +247,16 @@ function headDesign(head, f) {
       jewel(head, red, s * 0.3, -0.24, 0, 0.032);
       jewel(head, gold, s * 0.175, 0.307, -0.127, 0.055);
     }
-    const eye = group(head, 0.108 * s, -0.052, 0.25);
-    eye.scale.set(0.93, f ? 0.76 : 0.72, 1);
-    eye.rotation.y = s * 0.4;
-    eye.rotation.z = s * (f ? 0.08 : 0.145);
-    oval(eye, 0xfff5dd, 0, 0, 0, 0.073, f ? 0.038 : 0.03, 0.014);
-    oval(eye, 0x361927, 0, 0, 0.012, 0.033, f ? 0.039 : 0.031, 0.009);
-    oval(eye, 0xb35722, 0, -0.012, 0.019, 0.019, 0.014, 0.004);
-    oval(eye, 0xffffff, -0.011, 0.012, 0.022, 0.009, 0.009, 0.004);
-    curve(
-      eye,
-      hair,
-      0.009,
-      [-s * 0.065, 0, 0],
-      [s * 0.01, f ? 0.04 : 0.031, 0.013],
-      [s * 0.09, 0.023, -0.006],
-    );
-    lock(
-      eye,
-      hair,
-      f ? 0.011 : 0.017,
-      [-s * 0.075, 0.07, 0.004],
-      [s * 0.022, 0.101, 0.004],
-      [s * 0.079, 0.091, -0.007],
-    );
+    // Fine tapered strands along the hairline and the temple.
+    for (let strand = 0; strand < 11; strand++) {
+      const shift = strand * 0.005;
+      lock(head, strand % 3 ? 0x181421 : 0x3a2930, 0.007,
+        [s * 0.025, 0.333, 0.088],
+        [s * (0.1 + shift), 0.258, 0.211 - shift],
+        [s * (0.222 + shift), 0.085, 0.167 - shift],
+        [s * (0.249 + shift), -0.16 - 0.019 * strand, 0.128 - shift],
+        [s * (0.198 + shift), -0.34 - 0.023 * strand, 0.155 - shift]);
+    }
     for (let i = 0; i < 4; i++) {
       lock(
         head,
@@ -279,17 +285,9 @@ function headDesign(head, f) {
     [-0.05, 0.29, 0.15],
     [-0.144, 0.21, 0.227],
     [-0.2, 0.04, 0.186],
-    [-0.177, -0.112, 0.23],
+    [-0.224, -0.083, 0.18],
   );
 
-  curve(
-    head,
-    f ? 0xb83a44 : 0x843931,
-    0.006,
-    [-0.046, -0.177, 0.226],
-    [0, -0.18, 0.23],
-    [0.046, -0.176, 0.224],
-  );
   lock(
     head,
     hair,
@@ -297,7 +295,7 @@ function headDesign(head, f) {
     [0.03, 0.323, 0.094],
     [0.154, 0.2, 0.193],
     [0.207, 0.054, 0.19],
-    [0.183, -0.13, 0.204],
+    [0.212, -0.061, 0.176],
   );
   for (let i = 0; i < 3; i++)
     lock(
@@ -329,11 +327,12 @@ function skirt(body, f) {
       );
     }
     geo.computeVertexNormals();
-    mesh(
+    const cloth = mesh(
       panel,
       geo,
       f ? (Math.abs(i) === 3 ? cream : red) : i < 1 ? 0x861428 : ink,
     );
+    if (!f || Math.abs(i) < 3) decorate(cloth, f || i === 0 ? 0 : 1);
     const pt = (i) => [pos.getX(i), pos.getY(i), pos.getZ(i) + 0.004];
     curve(panel, gold, 0.008, pt(0), pt(91), pt(182), pt(188), pt(194));
     curve(panel, gold, 0.005, pt(169), pt(175), pt(181));
@@ -368,8 +367,10 @@ export function warrior(f, kind = f ? 'spear' : 'sword') {
     new T.Vector2(shoulder, 0.55),
     new T.Vector2(shoulder * 0.73, 0.603),
     new T.Vector2(0.085, 0.65),
-  ], 36);
-  mesh(chest, tunic, coat).scale.z = 0.68;
+  ], 36, -pi);
+  const robe = mesh(chest, tunic, coat);
+  robe.scale.z = 0.68;
+  decorate(robe, f ? 0 : 1);
   taper(chest, skin, 0, 0.655, 0, 0.064, 0.079, 0.18);
   for (const s of [-1, 1]) {
     curve(
@@ -404,29 +405,20 @@ export function warrior(f, kind = f ? 'spear' : 'sword') {
     const elbow = group(arm, 0, -0.371, 0),
       hand = group(elbow, 0, -0.353, 0);
     taper(arm, coat, 0, -0.177, 0, 0.095, 0.108, 0.366);
-    for (let i = 0; i < 3; i++) {
-      taper(
-        arm,
-        i === 0 ? gold : f ? steel : ink,
-        0,
-        -i * 0.057,
-        0,
-        0.083 + i * 0.014,
-        0.114 + i * 0.014,
-        0.082,
-      );
-      taper(
-        arm,
-        gold,
-        0,
-        -i * 0.057 - 0.04,
-        0,
-        0.119 + i * 0.014,
-        0.119 + i * 0.014,
-        0.013,
-      );
+    // Overlapping curved pauldrons follow the arm instead of the torso.
+    for (let plate = 0; plate < 3; plate++) {
+      const width = 0.126 + plate * 0.01;
+      const shell = new T.SphereGeometry(width, 28, 10, -pi, 2*pi, 0.045, 1.4);
+      const guard = decorate(mesh(arm, shell, steel, 0, -0.027 - plate * 0.058, 0), 2);
+      guard.scale.set(1, 0.81, 1.06);
+      guard.rotation.z = s * -0.24;
+      const edging = mesh(arm, new T.TorusGeometry(width * 0.995, 0.005, 6, 32), gold, 0, guard.position.y + 0.015, 0);
+      edging.rotation.set(pi/2, -0.24*s, 0);
+      edging.scale.y = 1.06;
     }
-    taper(elbow, ink, 0, -0.142, 0, 0.089, 0.052, 0.336);
+    jewel(arm, gold, 0, -0.108, 0.154, 0.036);
+    jewel(arm, red, 0, -0.108, 0.173, 0.024);
+    decorate(taper(elbow, ink, 0, -0.142, 0, 0.089, 0.052, 0.336), 2);
     for (const y of [-0.03, -0.103, -0.28])
       taper(elbow, gold, 0, y, 0, 0.094 + y * 0.13, 0.094 + y * 0.13, 0.021);
     oval(hand, skin, 0, 0, 0, 0.049, 0.066, 0.048);
@@ -513,7 +505,7 @@ export function warrior(f, kind = f ? 'spear' : 'sword') {
       );
     }
     cloth.computeVertexNormals();
-    mesh(cape, cloth, 0x74162a);
+    decorate(mesh(cape, cloth, 0x74162a), 0);
     const sample = (i) => [
       vertices.getX(i),
       vertices.getY(i),
@@ -675,7 +667,7 @@ export function animateWarrior(
 export function createLoiGiaRig(options, tex) {
   const hero = warrior(Boolean(options.isFemale), options.weapon);
   const { root, body, head, limbs, weapon } = hero;
-  root.scale.setScalar(0.93);
+  root.scale.setScalar(0.96);
   // Each rig owns its material instances. Only texture maps come from the world.
   const palette = new Map();
   const round = sphere.clone();
@@ -684,10 +676,24 @@ export function createLoiGiaRig(options, tex) {
     if (node.isMesh) {
       if (node.geometry === sphere) node.geometry = round;
       const source = node.material;
-      if (!palette.has(source)) {
+      const detail = node.userData.ornament;
+      const key = node.name || (detail ?? source);
+      if (!palette.has(key)) {
         const color = source.color.getHex();
         const material = source.clone();
-        if (fabrics.has(color)) {
+        if (node.name === 'Face') {
+          material.color.setHex(0xfff5ed);
+          material.map = tex.faces;
+          material.roughness = 0.7;
+          material.metalness = 0;
+        } else if (detail !== undefined) {
+          material.color.setHex(detail === 2 ? 0xe7d5ca : 0xf0dace);
+          material.map = tex.ornaments;
+          material.bumpMap = tex.ornaments;
+          material.bumpScale = detail === 2 ? 0.015 : 0.003;
+          material.roughness = detail === 2 ? 0.35 : 0.64;
+          material.metalness = detail === 2 ? 0.52 : 0.08;
+        } else if (fabrics.has(color)) {
           material.map = tex.silkPattern;
           material.bumpMap = tex.silkPattern;
           material.bumpScale = 0.003;
@@ -700,9 +706,9 @@ export function createLoiGiaRig(options, tex) {
           material.roughness = 0.67;
           material.emissive.set(0x371815);
         }
-        palette.set(source, material);
+        palette.set(key, material);
       }
-      node.material = palette.get(source);
+      node.material = palette.get(key);
       node.castShadow = true;
       node.receiveShadow = true;
     }

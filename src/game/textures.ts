@@ -1,6 +1,12 @@
 import * as THREE from 'three';
+import ornamentsUrl from '../assets/images/atlas.webp';
+import facesUrl from '../assets/images/face.webp';
+import landscapeUrl from '../assets/images/peaks.webp';
 
 export interface ProceduralTexturePack {
+  ornaments: THREE.Texture;
+  faces: THREE.Texture;
+  landscape: THREE.Texture;
   snowGround: THREE.CanvasTexture;
   worldTerrainMap: THREE.CanvasTexture;
   stoneCourtyard: THREE.CanvasTexture;
@@ -729,7 +735,18 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
   pqCtx.fillText('TUYẾT LẠC', 256, 66);
   const archPlaque = finalize(new THREE.CanvasTexture(pqC), 1, 1, true, true);
 
+  const loader = new THREE.TextureLoader();
+  const loadColor = (url: string) => {
+    const texture = loader.load(url);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.anisotropy = Math.min(8, maxAnisotropy);
+    all.push(texture);
+    return texture;
+  };
   return {
+    faces: loadColor(facesUrl),
+    ornaments: loadColor(ornamentsUrl),
+    landscape: loadColor(landscapeUrl),
     snowGround,
     worldTerrainMap,
     stoneCourtyard,

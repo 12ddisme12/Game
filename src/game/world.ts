@@ -326,7 +326,7 @@ export class KiemHanhWorld {
 
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color('#4a7eb5');
-    this.fog = new THREE.FogExp2('#7aa3c7', 0.018);
+    this.fog = new THREE.FogExp2('#7aa3c7', 0.021);
     this.scene.fog = this.fog;
 
     const pmrem = new THREE.PMREMGenerator(this.renderer);
@@ -342,7 +342,7 @@ export class KiemHanhWorld {
     this.textures = createProceduralTextures(this.renderer.capabilities.getMaxAnisotropy());
 
     // Atmospheric GLSL sky dome with radiant sun, clouds & stars at night
-    this.skySystem = createWuxiaSkyDome();
+    this.skySystem = createWuxiaSkyDome(this.textures.landscape);
     this.scene.add(this.skySystem.mesh);
 
     // Sea of clouds wrapping distant karst valley base
@@ -559,6 +559,57 @@ export class KiemHanhWorld {
     spawnPeachR.position.set(9.2, 0, -11.5);
     spawnPeachR.scale.setScalar(1.22);
     this.scene.add(spawnPeachR);
+
+    // Frame the approach with flowering boughs and warm palace lanterns.
+    const lampSilk = new THREE.MeshStandardMaterial({
+      color: '#b91718', emissive: '#ff3407', emissiveIntensity: 0.65, roughness: 0.66,
+    });
+    const bronze = new THREE.MeshStandardMaterial({color:'#cd9145',metalness:0.65,roughness:0.32});
+    const timber = new THREE.MeshStandardMaterial({map:tex.darkWood,color:'#642e24'});
+    const glow = new THREE.SpriteMaterial({
+      map:tex.softGlow,color:'#ff982e',blending:THREE.AdditiveBlending,
+      transparent:true,opacity:0.36,depthWrite:false,
+    });
+    const lamp = new THREE.Group();
+    const silk = new THREE.Mesh(new THREE.SphereGeometry(0.285, 24, 16), lampSilk);
+    silk.scale.y = 1.29;
+    lamp.add(silk);
+    for (const y of [-0.335, -0.27, 0.27, 0.335]) {
+      const radius = Math.abs(y) > 0.3 ? 0.16 : 0.2;
+      const band = new THREE.Mesh(new THREE.CylinderGeometry(radius,radius,0.043,20),bronze);
+      band.position.y = y;
+      lamp.add(band);
+    }
+    const fringe = new THREE.Mesh(new THREE.CylinderGeometry(0.034,0.069,0.33,12),lampSilk);
+    fringe.position.y = -0.52;
+    const halo = new THREE.Sprite(glow);
+    halo.scale.setScalar(2.25);
+    lamp.add(fringe, halo);
+    for (const sign of [-1, 1]) {
+      for (const z of [-9, -3, 2]) {
+        const stand = new THREE.Group();
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.067,0.1,3.18,12),timber);
+        pole.position.y = 1.59;
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(1.04,0.1,0.11),timber);
+        bar.position.set(-sign*0.29,3,0);
+        const base = new THREE.Mesh(new THREE.CylinderGeometry(0.18,0.32,0.52,8),bronze);
+        base.position.y = 0.26;
+        const light = lamp.clone();
+        light.position.set(-sign*0.63,2.61,0);
+        stand.add(pole,bar,base,light);
+        stand.position.set(sign*(z === 2 ? 3.42 : 4.15),0,z);
+        this.scene.add(stand);
+      }
+      const canopy = spawnPeachL.clone();
+      canopy.position.set(sign * 5.85,0,1.2);
+      canopy.scale.set(1.55,1.08,1.26);
+      canopy.rotation.y = sign * 0.4;
+      this.scene.add(canopy);
+      const grove = spawnPeachR.clone();
+      grove.position.set(sign * 5.28,0,-20);
+      grove.scale.setScalar(1.55);
+      this.scene.add(grove);
+    }
 
     const eastArch = createImperialArchway(tex);
     eastArch.position.set(32, 0, -9);
@@ -974,9 +1025,15 @@ export class KiemHanhWorld {
   }
 
   private buildPeachPetals(): THREE.Points {
-    const count = 110;
+    const count = 230;
     const positions = new Float32Array(count * 3);
     for (let i = 0; i < count; i++) {
+      if (i >= 110) {
+        positions[i * 3] = (Math.random() - 0.5) * 16;
+        positions[i * 3 + 1] = Math.random() * 9;
+        positions[i * 3 + 2] = 8 - Math.random() * 21;
+        continue;
+      }
       positions[i * 3] = 46 + (Math.random() - 0.5) * 44;
       positions[i * 3 + 1] = 1 + Math.random() * 14;
       positions[i * 3 + 2] = -12 + (Math.random() - 0.5) * 44;
@@ -985,7 +1042,7 @@ export class KiemHanhWorld {
     geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
     const mat = new THREE.PointsMaterial({
       map: this.textures.petalSprite,
-      size: 0.68,
+      size: 0.16,
       transparent: true,
       opacity: 0.9,
       depthWrite: false,
@@ -1028,7 +1085,7 @@ export class KiemHanhWorld {
     geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
     const mat = new THREE.PointsMaterial({
       map: this.textures.softGlow,
-      size: 0.95,
+      size: 0.26,
       vertexColors: true,
       transparent: true,
       opacity: 0.85,
@@ -1124,7 +1181,7 @@ export class KiemHanhWorld {
     const scale = Math.min(frame.width / width, frame.height / height);
     const distance = close ? 2.3 : 5.3;
     this.camera.zoom = 2 * distance * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) * scale / bounds.height;
-    this.camera.position.set(spawnX, focus + (close ? 0.04 : 0.38), spawnZ + distance);
+    this.camera.position.set(spawnX, focus + (close ? 0.02 : 0.15), spawnZ + distance);
     this.camera.lookAt(spawnX, focus, spawnZ);
     this.camera.setViewOffset(bounds.width, bounds.height,
       (bounds.width - frame.width) / 2 - (frame.left - bounds.left),
@@ -1140,7 +1197,7 @@ export class KiemHanhWorld {
     this.localZ = start.spawnZ;
     this.localYaw = start.spawnYaw;
     this.orbitYaw = 0;
-    this.orbitPitch = 0.24;
+    this.orbitPitch = 0.12;
     this.orbitDist = 5.8;
     this.camera.zoom = 1;
     this.camera.clearViewOffset();
@@ -1748,7 +1805,7 @@ export class KiemHanhWorld {
       this.dragMoved = true;
     }
     this.orbitYaw -= dx * 0.0065;
-    this.orbitPitch = THREE.MathUtils.clamp(this.orbitPitch + dy * 0.005, -0.08, 1.02);
+    this.orbitPitch = THREE.MathUtils.clamp(this.orbitPitch + dy * 0.005, -0.19, 1.02);
   };
 
   private handlePointerUp = (e: PointerEvent) => {
@@ -1874,7 +1931,7 @@ export class KiemHanhWorld {
       const x = petPos.getX(i) + Math.sin(this.elapsed * 1.1 + i * 0.7) * dt * 1.1;
       const z = petPos.getZ(i) + Math.cos(this.elapsed * 0.9 + i * 0.5) * dt * 0.6;
       if (y < 0.2) y = 14;
-      petPos.setXYZ(i, x > 68 ? 24 : x, y, z > 10 ? -34 : z);
+      petPos.setXYZ(i, x > 68 ? 24 : x, y, i < 110 && z > 10 ? -34 : z);
     }
     petPos.needsUpdate = true;
 
