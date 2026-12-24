@@ -1,3 +1,4 @@
+import {buildVillage, blockedInVillage, villageHeight} from './tuyetLac.ts';
 import { PortraitPass } from './portrait.ts';
 import { createLoiGiaRig } from './loiGia.js';
 import * as THREE from 'three';
@@ -195,6 +196,7 @@ function detectSoftwareWebGL(): boolean {
 }
 
 export function isBlockedArea(x: number, z: number): boolean {
+  if (blockedInVillage(x,z)) return true;
   // Small lotus pond in Thành Thê Lương outskirts
   if (Math.hypot(x - 16, z + 54) < 5.6) return true;
   // Hàn Thủy Tự small hall
@@ -292,6 +294,7 @@ export class KiemHanhWorld {
 
   private raycaster = new THREE.Raycaster();
   private pointerNdc = new THREE.Vector2();
+  private village: ReturnType<typeof buildVillage>;
   private groundMesh: THREE.Mesh;
 
   private frameId = 0;
@@ -376,6 +379,8 @@ export class KiemHanhWorld {
 
     const { ground, bellPivot, addStick } = this.buildWorldGeometry();
     this.groundMesh = ground;
+    this.village = buildVillage(this.textures);
+    this.scene.add(this.village.group);
     this.bellPivot = bellPivot;
     this.addIncenseStickFn = addStick;
 
@@ -528,46 +533,24 @@ export class KiemHanhWorld {
     // Connecting roads across all 7 regions
     addRoad(0, 0, 46, -12, 3.2);
     addRoad(0, 0, -48, -14, 3.2);
-    addRoad(0, 0, 0, -54, 3.4);
+    addRoad(0, -17, 0, -54, 3.4);
     addRoad(0, -54, 44, -58, 3.0);
     addRoad(46, -12, 44, -58, 2.8);
     addRoad(0, 0, 42, 44, 3.0);
     addRoad(0, 0, -46, 44, 3.0);
 
-    // 1. Tuyết Lạc Sơn Trang (0, 0) — rich carved blue-slate marble plaza + grand archway
-    addPlaza(0, 0, 18.5, '#7c8590');
-    const medallion = new THREE.Mesh(
-      new THREE.CircleGeometry(9.2, 48),
-      new THREE.MeshStandardMaterial({
-        map: tex.courtyardMedallion,
-        bumpMap: tex.stoneBump,
-        bumpScale: 0.042,
-        roughness: 0.72,
-        metalness: 0.14,
-        polygonOffset: true,
-        polygonOffsetFactor: -2,
-        polygonOffsetUnits: -2,
-      }),
-    );
-    medallion.rotation.x = -Math.PI / 2;
-    medallion.position.set(0, 0.045, 0);
-    medallion.receiveShadow = true;
-    this.scene.add(medallion);
+    // The hillside inn overlooks the old road and the gate beyond the hamlet.
     const mainArch = createImperialArchway(tex);
-    mainArch.position.set(0, 0, -14.5);
+    mainArch.scale.setScalar(.8);
+    mainArch.position.set(0,0,-21);
     this.scene.add(mainArch);
-    const spawnPeachL = createPeachTree(tex);
-    spawnPeachL.position.set(-9.2, 0, -11.5);
-    spawnPeachL.scale.setScalar(1.22);
-    this.scene.add(spawnPeachL);
-    const spawnPeachR = createPeachTree(tex);
-    spawnPeachR.position.set(9.2, 0, -11.5);
-    spawnPeachR.scale.setScalar(1.22);
-    this.scene.add(spawnPeachR);
+    const peach = createPeachTree(tex);
+    peach.position.set(-6,0,-11.4);
+    this.scene.add(peach);
 
     // Frame the approach with flowering boughs and warm palace lanterns.
     const lampSilk = new THREE.MeshStandardMaterial({
-      map: tex.silkPattern, color: '#f22522', emissive: '#ff4208', emissiveIntensity: 0.45, roughness: 0.66,
+      map: tex.silkPattern, color: '#f22522', emissive: '#ff4208', emissiveIntensity: 0.19, roughness: 0.66,
     });
     const bronze = new THREE.MeshStandardMaterial({color:'#cd9145',metalness:0.65,roughness:0.32});
     const timber = new THREE.MeshStandardMaterial({map:tex.darkWood,color:'#642e24'});
@@ -600,10 +583,10 @@ export class KiemHanhWorld {
     const fringe = new THREE.Mesh(new THREE.CylinderGeometry(0.034,0.069,0.33,12),lampSilk);
     fringe.position.y = -0.52;
     const halo = new THREE.Sprite(glow);
-    halo.scale.setScalar(2.25);
+    halo.scale.setScalar(1.21);
     lamp.add(fringe, halo);
     for (const sign of [-1, 1]) {
-      for (const z of [-9, -3, 2]) {
+      for (const z of [-13, -5, 1.4]) {
         const stand = new THREE.Group();
         const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.067,0.1,3.18,12),timber);
         pole.position.y = 1.59;
@@ -614,38 +597,11 @@ export class KiemHanhWorld {
         const light = lamp.clone();
         light.position.set(-sign*0.63,2.61,0);
         stand.add(pole,bar,base,light,footShadow.clone());
-        stand.position.set(sign*(z === 2 ? 3.42 : 4.15),0,z);
+        stand.position.set(sign*(z > 0 ? 4.3 : 3.3),0,z);
         this.scene.add(stand);
       }
-      const canopy = spawnPeachL.clone();
-      canopy.position.set(sign * 5.85,0,1.2);
-      canopy.scale.set(1.55,1.08,1.26);
-      canopy.rotation.y = sign * 0.4;
-      this.scene.add(canopy);
-      const shade = footShadow.clone();
-      shade.position.set(sign*5.85,.051,1.2);
-      shade.scale.set(7.6,5.1,1);
-      this.scene.add(shade);
-      const grove = spawnPeachR.clone();
-      grove.position.set(sign * 5.28,0,-20);
-      grove.scale.setScalar(1.55);
-      this.scene.add(grove);
     }
 
-    // Fallen petals gather underneath the two trees and thin out on the path.
-    const petals = new THREE.InstancedMesh(new THREE.PlaneGeometry(),
-      new THREE.MeshBasicMaterial({map:tex.petalSprite,transparent:true,depthWrite:false}),560);
-    const leaf = new THREE.Object3D();
-    for (let i=0; i<petals.count; i++) {
-      const a = i * 2.39996;
-      const r = 5.1 * (i / petals.count) ** 1.4;
-      leaf.position.set((i%2 ? 5.85 : -5.85)+Math.sin(a)*r,.055,1.2+Math.cos(a)*r);
-      leaf.rotation.set(-Math.PI/2,0,a*3.4);
-      leaf.scale.setScalar(.062 + .032 * Math.cos(i*4.37));
-      leaf.updateMatrix();
-      petals.setMatrixAt(i,leaf.matrix);
-    }
-    this.scene.add(petals);
     const eastArch = createImperialArchway(tex);
     eastArch.position.set(32, 0, -9);
     eastArch.rotation.y = Math.PI * 0.42;
@@ -850,7 +806,7 @@ export class KiemHanhWorld {
       const dist = 24 + rand() * 58;
       const x = Math.cos(a) * dist;
       const z = Math.sin(a) * dist;
-      if (!isClearOfPlazas(x, z, 20.5)) continue;
+      if (!isClearOfPlazas(x, z, 20.5) || (Math.abs(x)<7 && z<0 && z>-44)) continue;
       const nearDesert = Math.hypot(x + 46, z - 44) < 30;
       if (nearDesert) continue;
       const nearNamQuyet = Math.hypot(x - 42, z - 44) < 30;
@@ -1154,7 +1110,7 @@ export class KiemHanhWorld {
     if (mode === 'dawn') {
       // Rich sunlit wuxia daylight — deep contrast, crisp shadows, zero glare
       this.keyLight.color.set('#ffebd0');
-      this.keyLight.intensity = 1.48;
+      this.keyLight.intensity = 1.92;
       this.hemiLight.color.set('#88b8e8');
       this.hemiLight.groundColor.set('#524436');
       this.hemiLight.intensity = 0.62;
@@ -1162,7 +1118,7 @@ export class KiemHanhWorld {
       this.rimLight.intensity = 1.04;
       this.scene.environmentIntensity = 0.34;
       this.renderer.toneMappingExposure = 0.96;
-      this.fog.density = 0.018;
+      this.fog.density = 0.021;
     } else if (mode === 'dusk') {
       this.keyLight.color.set('#ffbe7a');
       this.keyLight.intensity = 1.45;
@@ -1189,11 +1145,7 @@ export class KiemHanhWorld {
   }
 
   private snapCameraToPlayer() {
-    const camX = this.localX + Math.sin(this.orbitYaw) * Math.cos(this.orbitPitch) * this.orbitDist;
-    const camY = 2.0 + Math.sin(this.orbitPitch) * this.orbitDist;
-    const camZ = this.localZ + Math.cos(this.orbitYaw) * Math.cos(this.orbitPitch) * this.orbitDist;
-    this.camera.position.set(camX, Math.max(2.2, camY), camZ);
-    this.camera.lookAt(this.localX, this.orbitDist < 4 ? 1.1 + this.orbitDist * 0.1 : 1.5, this.localZ);
+    this.updateChaseCamera(0,true);
   }
 
   // The character selector shares the gameplay camera, lighting, materials and rig.
@@ -1205,12 +1157,12 @@ export class KiemHanhWorld {
     if (!this.localRig) return;
     const { spawnX, spawnZ } = REGIONS[0];
     const rig = this.localRig;
-    rig.root.position.set(spawnX, 0, spawnZ);
+    rig.root.position.set(spawnX, villageHeight(spawnX, spawnZ), spawnZ);
     rig.root.rotation.y = angle;
     rig.setPose('idle', this.elapsed, 0);
     const bounds = this.container.getBoundingClientRect();
     const head = rig.head.getWorldPosition(new THREE.Vector3());
-    const focus = close ? head.y - 0.09 : 1.07;
+    const focus = close ? head.y - 0.09 : rig.root.position.y + 1.07;
     const height = close ? 0.91 : 2.68;
     const width = close ? 1.02 : 3.15;
     const scale = Math.min(frame.width / width, frame.height / height);
@@ -1233,13 +1185,13 @@ export class KiemHanhWorld {
     this.localZ = start.spawnZ;
     this.localYaw = start.spawnYaw;
     this.orbitYaw = 0;
-    this.orbitPitch = 0.12;
-    this.orbitDist = 4.95;
+    this.orbitPitch = 0.116;
+    this.orbitDist = 4.04;
     this.camera.zoom = 1;
     this.camera.clearViewOffset();
     const activeRig = this.customGlbRig ?? this.localRig;
     if (activeRig) {
-      activeRig.root.position.set(this.localX, 0, this.localZ);
+      activeRig.root.position.set(this.localX, villageHeight(this.localX, this.localZ), this.localZ);
       activeRig.root.rotation.y = this.localYaw;
     }
     this.entered = true;
@@ -1252,7 +1204,7 @@ export class KiemHanhWorld {
     this.buildLocalRig(clan, appearance);
     const activeRig = this.customGlbRig ?? this.localRig;
     if (activeRig) {
-      activeRig.root.position.set(this.localX, 0, this.localZ);
+      activeRig.root.position.set(this.localX, villageHeight(this.localX, this.localZ), this.localZ);
       activeRig.root.rotation.y = this.localYaw;
     }
   }
@@ -1324,7 +1276,7 @@ export class KiemHanhWorld {
       this.customGlbRig = nextRig;
       const realm = REALMS[this.localRealmIndex] ?? REALMS[0];
       nextRig.setRealmColor(realm.auraColor, true);
-      nextRig.root.position.set(this.localX, 0, this.localZ);
+      nextRig.root.position.set(this.localX, villageHeight(this.localX, this.localZ), this.localZ);
       nextRig.root.rotation.y = this.localYaw;
       this.scene.add(nextRig.root);
       return true;
@@ -1342,7 +1294,7 @@ export class KiemHanhWorld {
     if (this.lastClan) {
       this.buildLocalRig(this.lastClan, this.lastAppearance ?? undefined);
       if (this.localRig) {
-        this.localRig.root.position.set(this.localX, 0, this.localZ);
+        this.localRig.root.position.set(this.localX, villageHeight(this.localX, this.localZ), this.localZ);
         this.localRig.root.rotation.y = this.localYaw;
       }
     }
@@ -1372,7 +1324,7 @@ export class KiemHanhWorld {
     this.callbacks.onTargetUpdate(null);
     const activeRig = this.customGlbRig ?? this.localRig;
     if (activeRig) {
-      activeRig.root.position.set(this.localX, 0, this.localZ);
+      activeRig.root.position.set(this.localX, villageHeight(this.localX, this.localZ), this.localZ);
       activeRig.root.rotation.y = this.localYaw;
     }
     this.snapCameraToPlayer();
@@ -1382,7 +1334,7 @@ export class KiemHanhWorld {
 
   public autoNavigateTo(x: number, z: number) {
     this.clickTarget = { x: THREE.MathUtils.clamp(x, -82, 82), z: THREE.MathUtils.clamp(z, -82, 82) };
-    this.destinationMarker.position.set(this.clickTarget.x, 0.08, this.clickTarget.z);
+    this.destinationMarker.position.set(this.clickTarget.x, villageHeight(this.clickTarget.x, this.clickTarget.z) + 0.08, this.clickTarget.z);
     (this.destinationMarker.material as THREE.MeshBasicMaterial).opacity = 0.9;
   }
 
@@ -1462,8 +1414,8 @@ export class KiemHanhWorld {
           new THREE.BoxGeometry(0.14, 0.14, 1.9),
           new THREE.MeshBasicMaterial({ color: skill.color }),
         );
-        sw.position.set(this.localX + offset, 2.0 + Math.abs(offset) * 0.4, this.localZ);
-        sw.lookAt(hitX, 1.3, hitZ);
+        sw.position.set(this.localX + offset, villageHeight(this.localX,this.localZ) + 2.0 + Math.abs(offset) * 0.4, this.localZ);
+        sw.lookAt(hitX, 1.3 + villageHeight(hitX,hitZ), hitZ);
         this.scene.add(sw);
         this.vfxList.push({
           obj: sw,
@@ -1474,7 +1426,7 @@ export class KiemHanhWorld {
           sy: sw.position.y,
           sz: sw.position.z,
           tx: hitX,
-          ty: 1.3,
+          ty: 1.3 + villageHeight(hitX,hitZ),
           tz: hitZ,
           maxScale: 1,
         });
@@ -1484,7 +1436,7 @@ export class KiemHanhWorld {
         new THREE.SphereGeometry(skill.effect === 'dart' ? 0.22 : 0.42, 10, 10),
         new THREE.MeshBasicMaterial({ color: skill.color }),
       );
-      proj.position.set(this.localX, 1.4, this.localZ);
+      proj.position.set(this.localX, 1.4 + villageHeight(this.localX,this.localZ), this.localZ);
       this.scene.add(proj);
       this.vfxList.push({
         obj: proj,
@@ -1492,10 +1444,10 @@ export class KiemHanhWorld {
         age: 0,
         life: 0.28,
         sx: this.localX,
-        sy: 1.4,
+        sy: proj.position.y,
         sz: this.localZ,
         tx: hitX,
-        ty: 1.3,
+        ty: 1.3 + villageHeight(hitX,hitZ),
         tz: hitZ,
         maxScale: 1,
       });
@@ -1529,7 +1481,7 @@ export class KiemHanhWorld {
       }),
     );
     ring.rotation.x = -Math.PI / 2;
-    ring.position.set(x, 0.35, z);
+    ring.position.set(x, 0.35 + villageHeight(x,z), z);
     this.scene.add(ring);
     this.vfxList.push({
       obj: ring,
@@ -1558,7 +1510,7 @@ export class KiemHanhWorld {
         blending: THREE.AdditiveBlending,
       }),
     );
-    arc.position.set(x + Math.sin(yaw) * 1.1, 1.35, z + Math.cos(yaw) * 1.1);
+    arc.position.set(x + Math.sin(yaw) * 1.1, 1.35 + villageHeight(x,z), z + Math.cos(yaw) * 1.1);
     arc.rotation.set(Math.PI * 0.45, yaw - Math.PI * 0.45, (Math.random() - 0.5) * 0.55);
     this.scene.add(arc);
     this.vfxList.push({
@@ -1588,7 +1540,7 @@ export class KiemHanhWorld {
         blending: THREE.AdditiveBlending,
       }),
     );
-    pillar.position.set(x, 3.0, z);
+    pillar.position.set(x, 3.0 + villageHeight(x,z), z);
     this.scene.add(pillar);
     this.vfxList.push({
       obj: pillar,
@@ -1645,7 +1597,7 @@ export class KiemHanhWorld {
   private emitFloatText(wx: number, wy: number, wz: number, text: string, tone: FloatTextEvent['tone']) {
     const w = this.container.clientWidth || window.innerWidth;
     const h = this.container.clientHeight || window.innerHeight;
-    _projVec.set(wx, wy, wz);
+    _projVec.set(wx, wy + villageHeight(wx,wz), wz);
     _projVec.project(this.camera);
     if (_projVec.z < -1 || _projVec.z > 1) return;
     const sx = (_projVec.x * 0.5 + 0.5) * w + (Math.random() - 0.5) * 26;
@@ -1724,7 +1676,7 @@ export class KiemHanhWorld {
           },
           this.textures,
         );
-        rig.root.position.set(p.x, 0, p.z);
+        rig.root.position.set(p.x, villageHeight(p.x, p.z), p.z);
         rig.root.rotation.y = p.yaw;
         rig.setRealmColor((REALMS[p.realmIndex] ?? REALMS[0]).auraColor, true);
         this.scene.add(rig.root);
@@ -1748,7 +1700,7 @@ export class KiemHanhWorld {
       },
       this.textures,
     );
-    rig.root.position.set(p.x, 0, p.z);
+    rig.root.position.set(p.x, villageHeight(p.x, p.z), p.z);
     rig.root.rotation.y = p.yaw;
     rig.setRealmColor((REALMS[p.realmIndex] ?? REALMS[0]).auraColor, true);
     this.scene.add(rig.root);
@@ -1852,7 +1804,7 @@ export class KiemHanhWorld {
       this.pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
       this.pointerNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
       this.raycaster.setFromCamera(this.pointerNdc, this.camera);
-      const hits = this.raycaster.intersectObject(this.groundMesh, false);
+      const hits = this.raycaster.intersectObjects([this.groundMesh, ...this.village.stepsGroup.children], false);
       if (hits.length > 0) {
         const pt = hits[0].point;
         // Check if clicking near an enemy first
@@ -1880,7 +1832,7 @@ export class KiemHanhWorld {
           const tz = THREE.MathUtils.clamp(pt.z, -82, 82);
           if (!isBlockedArea(tx, tz)) {
             this.clickTarget = { x: tx, z: tz };
-            this.destinationMarker.position.set(tx, 0.08, tz);
+            this.destinationMarker.position.set(tx, villageHeight(tx, tz) + 0.08, tz);
             (this.destinationMarker.material as THREE.MeshBasicMaterial).opacity = 0.85;
           }
         }
@@ -2018,7 +1970,7 @@ export class KiemHanhWorld {
     const tMat = this.targetReticle.material as THREE.MeshBasicMaterial;
     const tEnemy = this.targetEnemyId ? this.enemies.find((en) => en.def.id === this.targetEnemyId && en.alive) : null;
     if (tEnemy) {
-      this.targetReticle.position.set(tEnemy.x, 0.08, tEnemy.z);
+      this.targetReticle.position.set(tEnemy.x, villageHeight(tEnemy.x, tEnemy.z) + 0.08, tEnemy.z);
       this.targetReticle.rotation.z = this.elapsed * 1.4;
       const sc = tEnemy.def.isBoss ? 1.55 : 0.95;
       this.targetReticle.scale.setScalar(sc);
@@ -2077,7 +2029,7 @@ export class KiemHanhWorld {
       const prevZ = entry.rig.root.position.z;
       const nx = THREE.MathUtils.damp(prevX, entry.tx, 7.5, dt);
       const nz = THREE.MathUtils.damp(prevZ, entry.tz, 7.5, dt);
-      entry.rig.root.position.set(nx, 0, nz);
+      entry.rig.root.position.set(nx, villageHeight(nx, nz), nz);
       entry.rig.root.rotation.y = entry.tyaw;
       const spd = Math.hypot(nx - prevX, nz - prevZ) / Math.max(dt, 0.001);
       entry.rig.setPose(entry.data.pose, this.elapsed, spd);
@@ -2197,11 +2149,11 @@ export class KiemHanhWorld {
     }
 
     if (this.customGlbRig) {
-      this.customGlbRig.root.position.set(this.localX, 0, this.localZ);
+      this.customGlbRig.root.position.set(this.localX, villageHeight(this.localX, this.localZ), this.localZ);
       this.customGlbRig.root.rotation.y = this.localYaw;
       this.customGlbRig.setPose(this.localPose, dt, speed);
     } else if (this.localRig) {
-      this.localRig.root.position.set(this.localX, 0, this.localZ);
+      this.localRig.root.position.set(this.localX, villageHeight(this.localX, this.localZ), this.localZ);
       this.localRig.root.rotation.y = this.localYaw;
       this.localRig.setPose(this.localPose, this.elapsed, speed);
     }
@@ -2220,7 +2172,7 @@ export class KiemHanhWorld {
       this.callbacks.onRegionChange(reg);
     }
     _targetBg.set(this.timeMode === 'dawn' ? '#4a7eb5' : this.timeMode === 'dusk' ? '#7a4b4f' : reg.skyColor);
-    _targetFog.set(this.timeMode === 'dawn' ? '#7aa3c7' : this.timeMode === 'dusk' ? '#a66b56' : reg.fogColor);
+    _targetFog.set(this.timeMode === 'dawn' ? '#91b4c5' : this.timeMode === 'dusk' ? '#a66b56' : reg.fogColor);
     (this.scene.background as THREE.Color).lerp(_targetBg, dt * 1.6);
     this.fog.color.lerp(_targetFog, dt * 1.6);
 
@@ -2250,7 +2202,7 @@ export class KiemHanhWorld {
           e.hp = e.def.maxHp;
           e.x = e.def.x;
           e.z = e.def.z;
-          e.rig.root.position.set(e.x, 0, e.z);
+          e.rig.root.position.set(e.x, villageHeight(e.x, e.z), e.z);
           e.rig.root.visible = true;
         }
         continue;
@@ -2265,8 +2217,8 @@ export class KiemHanhWorld {
           const mx = (this.localX - e.x) / dToPlayer;
           const mz = (this.localZ - e.z) / dToPlayer;
           const moveSpd = e.def.isBoss ? 3.5 : 3.2;
-          e.x += mx * moveSpd * dt;
-          e.z += mz * moveSpd * dt;
+          if (!blockedInVillage(e.x + mx * moveSpd * dt,e.z)) e.x += mx * moveSpd * dt;
+          if (!blockedInVillage(e.x,e.z + mz * moveSpd * dt)) e.z += mz * moveSpd * dt;
           e.yaw = Math.atan2(mx, mz);
           spd = moveSpd;
         } else {
@@ -2282,27 +2234,35 @@ export class KiemHanhWorld {
       } else if (dToHome > 1.2) {
         const mx = (e.def.x - e.x) / dToHome;
         const mz = (e.def.z - e.z) / dToHome;
-        e.x += mx * 3.0 * dt;
-        e.z += mz * 3.0 * dt;
+        if (!blockedInVillage(e.x + mx * 3.0 * dt,e.z)) e.x += mx * 3.0 * dt;
+        if (!blockedInVillage(e.x,e.z + mz * 3.0 * dt)) e.z += mz * 3.0 * dt;
         e.yaw = Math.atan2(mx, mz);
         spd = 3.0;
         e.hp = Math.min(e.def.maxHp, e.hp + e.def.maxHp * 0.1 * dt);
       }
 
-      e.rig.root.position.set(e.x, this.elapsed < e.hitFlashUntil ? 0.12 : 0, e.z);
+      e.rig.root.position.set(e.x, villageHeight(e.x,e.z) + (this.elapsed < e.hitFlashUntil ? 0.12 : 0), e.z);
       e.rig.root.rotation.y = e.yaw;
       e.rig.setPose(spd > 0.2 ? 'walk' : 'idle', this.elapsed, spd);
     }
   }
 
-  private updateChaseCamera(dt: number) {
-    const camX = this.localX + Math.sin(this.orbitYaw) * Math.cos(this.orbitPitch) * this.orbitDist;
-    const camY = 1.9 + Math.sin(this.orbitPitch) * this.orbitDist;
-    const camZ = this.localZ + Math.cos(this.orbitYaw) * Math.cos(this.orbitPitch) * this.orbitDist;
-    this.camera.position.x = THREE.MathUtils.damp(this.camera.position.x, camX, 7.2, dt);
-    this.camera.position.y = THREE.MathUtils.damp(this.camera.position.y, Math.max(1.12, camY), 7.2, dt);
-    this.camera.position.z = THREE.MathUtils.damp(this.camera.position.z, camZ, 7.2, dt);
-    this.camera.lookAt(this.localX, this.orbitDist < 4 ? 1.1 + this.orbitDist * 0.1 : 1.5, this.localZ);
+  private updateChaseCamera(dt: number, snap = false) {
+    const sin = Math.sin(this.orbitYaw), cos = Math.cos(this.orbitYaw);
+    const shoulder = 0.69 * (1 - THREE.MathUtils.smoothstep(this.orbitDist,4,8));
+    const x = this.localX + shoulder*cos, z = this.localZ - shoulder*sin;
+    const floor = villageHeight(this.localX,this.localZ);
+    const reach = Math.cos(this.orbitPitch)*this.orbitDist;
+    const camX = x + sin*reach, camZ = z + cos*reach;
+    const camY = Math.max(villageHeight(camX,camZ)+1.38,
+      floor + 1.78 + Math.sin(this.orbitPitch)*this.orbitDist);
+    const pos = this.camera.position;
+    const blend = snap ? 1 : 1 - Math.exp(-9*dt);
+    pos.x += (camX-pos.x)*blend;
+    pos.z += (camZ-pos.z)*blend;
+    pos.y = Math.max(villageHeight(pos.x,pos.z)+1.06, pos.y+(camY-pos.y)*blend);
+    this.camera.lookAt(x, floor+1.47, z);
+    this.village.roofGroup.visible = pos.y < 4.92 || Math.hypot(this.localX,this.localZ-8)>9;
   }
 
   private emitLabels() {
@@ -2320,7 +2280,7 @@ export class KiemHanhWorld {
       extra?: Partial<ProjectedLabel>,
     ) => {
       if (Math.hypot(wx - this.localX, wz - this.localZ) > 36) return;
-      _projVec.set(wx, wy, wz);
+      _projVec.set(wx, wy + villageHeight(wx,wz), wz);
       _projVec.project(this.camera);
       if (_projVec.z < -1 || _projVec.z > 1) return;
       const sx = (_projVec.x * 0.5 + 0.5) * w;
@@ -2397,6 +2357,7 @@ export class KiemHanhWorld {
     this.cloudSea.dispose();
     this.composer?.passes.forEach(pass => pass.dispose());
     this.composer?.dispose();
+    this.village.dispose();
     this.textures.dispose();
     this.renderer.dispose();
     if (dom.parentNode === this.container) this.container.removeChild(dom);
