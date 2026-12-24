@@ -90,7 +90,7 @@ export function createMartialArtistRig(
     }),
   );
   shadow.rotation.x = -Math.PI / 2;
-  shadow.position.y = 0.02;
+  shadow.position.y = 0.057;
   root.add(shadow);
 
   // Dual-layer Bagua rune cultivation aura ring (bottom-grounded)
@@ -105,7 +105,7 @@ export function createMartialArtistRig(
   });
   const auraRing = new THREE.Mesh(new THREE.PlaneGeometry(2.35, 2.35), auraMat);
   auraRing.rotation.x = -Math.PI / 2;
-  auraRing.position.y = 0.05;
+  auraRing.position.y = 0.064;
   root.add(auraRing);
 
   const innerRingMat = new THREE.MeshBasicMaterial({
@@ -209,26 +209,34 @@ export function createMartialArtistRig(
     roughness: 0.72,
     metalness: 0.08,
   });
+  const legs: { hip: THREE.Group; knee: THREE.Group; side: number }[] = [];
   for (const sx of [-0.115, 0.115]) {
+    const hip = new THREE.Group();
+    hip.position.set(sx, 0.91, 0);
+    const knee = new THREE.Group();
+    knee.position.y = -0.46;
+    hip.add(knee);
+    body.add(hip);
+    legs.push({ hip, knee, side: Math.sign(sx) });
     const leg = new THREE.Mesh(legGeo, style === 'warrior' ? trimMat : bootMat);
-    leg.position.set(sx, 0, 0.01);
+    leg.position.set(0, -0.45, 0.01);
     leg.castShadow = true;
-    body.add(leg);
+    knee.add(leg);
     if (style === 'warrior' || style === 'assassin' || style === 'monk') {
       const thigh = new THREE.Mesh(thighGeo, pantsMat);
-      thigh.position.set(sx, 0.68, 0);
+      thigh.position.set(0, -0.23, 0);
       thigh.castShadow = true;
-      body.add(thigh);
+      hip.add(thigh);
     }
     const toe = new THREE.Mesh(new THREE.SphereGeometry(0.068, 10, 8), bootMat);
     toe.scale.set(0.95, 0.62, 1.55);
-    toe.position.set(sx, 0.045, 0.085);
-    body.add(toe);
+    toe.position.set(0, -0.405, 0.085);
+    knee.add(toe);
     if (style === 'warrior' || style === 'imperial') {
       const kneeCap = new THREE.Mesh(new THREE.SphereGeometry(style === 'warrior' ? 0.07 : 0.055, 8, 8), trimMat);
       kneeCap.scale.set(1.0, 1.15, 0.6);
-      kneeCap.position.set(sx, 0.42, 0.07);
-      body.add(kneeCap);
+      kneeCap.position.set(0, -0.03, 0.07);
+      knee.add(kneeCap);
     }
   }
 
@@ -482,23 +490,19 @@ export function createMartialArtistRig(
     collarRim.position.set(0, 1.57, 0);
     body.add(collarRim);
   } else {
-    // Imperial / Scholar crossed-collar (Giao Lĩnh) lapels
-    const lapelL = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.36, 0.03), innerRobeMat);
-    lapelL.position.set(-0.075, 1.42, 0.175);
-    lapelL.rotation.set(-0.18, 0.22, -0.46);
-    body.add(lapelL);
-    const lapelR = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.36, 0.03), innerRobeMat);
-    lapelR.position.set(0.075, 1.42, 0.182);
-    lapelR.rotation.set(-0.18, -0.22, 0.46);
-    body.add(lapelR);
-    const lapelGold = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.37, 0.036), trimMat);
-    lapelGold.position.set(-0.055, 1.41, 0.192);
-    lapelGold.rotation.set(-0.18, 0.22, -0.46);
-    body.add(lapelGold);
-    const lapelGoldR = lapelGold.clone();
-    lapelGoldR.position.x = 0.055;
-    lapelGoldR.rotation.set(-0.18, -0.22, 0.46);
-    body.add(lapelGoldR);
+    // Fit both lapels to the actual torso surface, including the narrower waist.
+    for (const side of [-1, 1]) {
+      const seam = torsoPts.slice().reverse().map(({ x: radius, y }) => {
+        const x = side * (y - 1.38) * 0.42;
+        const depth = 0.84 * Math.sqrt(Math.max(0, radius ** 2 - (x / 1.06) ** 2));
+        return new THREE.Vector3(x, y, depth + (side > 0 ? 0.018 : 0.005));
+      });
+      const lapel = new THREE.CatmullRomCurve3(seam);
+      body.add(new THREE.Mesh(new THREE.TubeGeometry(lapel, 28, 0.032, 10, false), innerRobeMat));
+      const edge = new THREE.CatmullRomCurve3(seam.map(p =>
+        new THREE.Vector3(p.x + side * 0.018, p.y, p.z + 0.026)));
+      body.add(new THREE.Mesh(new THREE.TubeGeometry(edge, 28, 0.006, 6, false), trimMat));
+    }
   }
 
   // Ornate sculpted waist belt + outfit-specific hip prop (fan / poison gourd / jade disc)
@@ -625,7 +629,7 @@ export function createMartialArtistRig(
 
   // Twin graceful floating celestial silk ribbons (prominent on celestial/imperial/scholar/hero)
   const ribbonCurves: THREE.Mesh[] = [];
-  if (style === 'celestial' || style === 'imperial' || style === 'alchemist' || (hero && style !== 'warrior' && style !== 'assassin' && style !== 'monk')) {
+  if (style === 'celestial' || style === 'alchemist') {
     for (const dir of [-1, 1]) {
       const span = style === 'celestial' ? 1.25 : 1.0;
       const rCurve = new THREE.CatmullRomCurve3([
@@ -636,7 +640,7 @@ export function createMartialArtistRig(
         new THREE.Vector3(dir * 0.62 * span, 0.14, -0.88),
       ]);
       const rMesh = new THREE.Mesh(new THREE.TubeGeometry(rCurve, 18, style === 'celestial' ? 0.044 : 0.036, 5, false), ribbonMat);
-      rMesh.scale.set(1.3, 1, 0.35);
+      rMesh.scale.set(0.94, 1, 0.46);
       body.add(rMesh);
       ribbonCurves.push(rMesh);
     }
@@ -840,17 +844,20 @@ export function createMartialArtistRig(
     new THREE.Vector2(0.08, 0.21),
     new THREE.Vector2(0.005, 0.22),
   ];
-  const skull = new THREE.Mesh(new THREE.LatheGeometry(headPts, 20), skinMat);
-  skull.scale.set(0.95, 1.0, 1.02);
+  // Wrap the painted face directly around the jaw, with the seam behind the head.
+  const skullGeo = new THREE.LatheGeometry(headPts, 40, -Math.PI);
+  const vertices = skullGeo.attributes.position;
+  const uv = skullGeo.attributes.uv;
+  for (let i = 0; i < vertices.count; i++) {
+    const angle = Math.atan2(vertices.getX(i), vertices.getZ(i));
+    const u = THREE.MathUtils.clamp(0.5 + angle / 2.22, 0.005, 0.995);
+    const v = THREE.MathUtils.clamp(0.54 + vertices.getY(i) / 0.314, 0.005, 0.995);
+    uv.setXY(i, u, v);
+  }
+  const skull = new THREE.Mesh(skullGeo, faceMat);
+  skull.scale.set(fem ? 0.87 : 0.93, 1, 1.02);
   skull.castShadow = true;
   head.add(skull);
-
-  // Curved face plate mapped cleanly to 512×512 painted wuxia phoenix-eyes texture
-  const faceGeo = new THREE.SphereGeometry(0.176, 18, 14, Math.PI * 0.18, Math.PI * 0.64, Math.PI * 0.28, Math.PI * 0.48);
-  const faceOverlay = new THREE.Mesh(faceGeo, faceMat);
-  faceOverlay.scale.set(0.94, 0.98, 1.03);
-  faceOverlay.position.y = 0.005;
-  head.add(faceOverlay);
 
   // Sculpted stealth face-mask scarf for Assassin outfit
   if (style === 'assassin') {
@@ -869,7 +876,15 @@ export function createMartialArtistRig(
       new THREE.SphereGeometry(0.192, 18, 14, 0, Math.PI * 2, 0, Math.PI * 0.56),
       hairMat,
     );
-    hairCap.scale.set(0.98, 1.02, 1.06);
+    // Open the fringe above the eyebrows, keeping long hair at the nape.
+    const hairVertices = hairCap.geometry.attributes.position;
+    for (let i = 0; i < hairVertices.count; i++) {
+      const front = THREE.MathUtils.clamp(hairVertices.getZ(i) / 0.19, -1, 1);
+      const weight = 1 - hairCap.geometry.attributes.uv.getY(i);
+      hairVertices.setY(i, hairVertices.getY(i) + 0.118 * front * weight);
+    }
+    hairCap.geometry.computeVertexNormals();
+    hairCap.scale.set(fem ? 0.93 : 0.98, 1.08, 1.06);
     hairCap.position.y = 0.025;
     head.add(hairCap);
 
@@ -1029,6 +1044,13 @@ export function createMartialArtistRig(
 
     if (hairRibbon) {
       hairRibbon.rotation.x = 0.1 + billowBoost * 0.65 + Math.sin(t * 3.0) * 0.06;
+    }
+
+    const stride = pose === 'walk' ? Math.min(1, speed / 10) : 0;
+    for (const { hip, knee, side } of legs) {
+      const lift = Math.max(0, side * Math.cos(t * 9.5)) * stride;
+      hip.rotation.x = -side * Math.sin(t * 9.5) * stride * 0.51 - lift * 0.26;
+      knee.rotation.x = lift * 0.91;
     }
 
     // Subtle swing on split lower robe panels when striding
@@ -2201,5 +2223,4 @@ export function createWestTower(tex: ProceduralTexturePack): THREE.Group {
 
   return g;
 }
-
 

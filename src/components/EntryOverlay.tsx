@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { HERO_SPLASH_ART, getClanPortrait } from '../assets/art.ts';
+import { useEffect, useRef, useState } from 'react';
+import { RotateCcw, ScanFace, PersonStanding } from 'lucide-react';
 import {
   CLANS,
   OUTFIT_OPTIONS,
@@ -27,6 +27,7 @@ interface EntryOverlayProps {
   defaultWeapon: WeaponType;
   defaultOutfit: OutfitStyle;
   onlineCount: number;
+  onPreview: (clan: ClanInfo, choice: CharacterChoice, rect: DOMRect, angle: number, close: boolean) => void;
   onEnter: (name: string, clan: ClanInfo, choice: CharacterChoice) => void;
 }
 
@@ -39,6 +40,7 @@ export function EntryOverlay({
   defaultWeapon,
   defaultOutfit,
   onlineCount,
+  onPreview,
   onEnter,
 }: EntryOverlayProps) {
   const [name, setName] = useState(defaultName);
@@ -48,6 +50,27 @@ export function EntryOverlay({
   const [outfitStyle, setOutfitStyle] = useState<OutfitStyle>(defaultOutfit);
 
   const selectedClan = getClan(clanId);
+
+  const viewport = useRef<HTMLDivElement>(null);
+  const [angle, setAngle] = useState(-0.18);
+  const [close, setClose] = useState(false);
+  const [tab, setTab] = useState('Gia tộc');
+  const drag = useRef({ x: 0, angle: 0 });
+
+  useEffect(() => {
+    const element = viewport.current;
+    if (!element) return;
+    const refresh = () => {
+      onPreview(selectedClan, { gender, weapon, outfitStyle }, element.getBoundingClientRect(), angle, close);
+    };
+    const observer = new ResizeObserver(refresh);
+    observer.observe(element);
+    const frame = requestAnimationFrame(refresh);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+    };
+  }, [selectedClan, gender, weapon, outfitStyle, angle, close, onPreview]);
 
   const handleSelectClan = (clan: ClanInfo) => {
     setClanId(clan.id);
@@ -66,47 +89,47 @@ export function EntryOverlay({
   };
 
   return (
-    <div className="fixed inset-0 z-30 flex items-center justify-center p-3 sm:p-5 overflow-y-auto bg-[#0c1522]">
-      {/* Full-bleed painted 2D wuxia key art backdrop */}
-      <img
-        src={HERO_SPLASH_ART}
-        alt="Thiếu Niên Kiếm Hành Online"
-        referrerPolicy="no-referrer"
-        className="fixed inset-0 w-full h-full object-cover object-center opacity-90"
-      />
-      {/* Subtle scrim so gilded UI stays razor sharp */}
-      <div className="fixed inset-0 bg-gradient-to-t from-[#0b1220]/85 via-[#0e192a]/40 to-[#0c1828]/55" />
-
-      <form
-        onSubmit={handleSubmit}
-        className="relative z-10 w-full max-w-3xl max-h-[94vh] overflow-y-auto scroll-ink rounded-2xl p-5 md:p-6 text-[#fff6e3] bg-[#121926]/88 border-2 border-[#e5b553]/85 shadow-[0_22px_58px_rgba(6,12,24,0.72)]"
-      >
-        <div className="flex justify-between items-center mb-3 text-sm">
+    <div className="fixed inset-0 z-30 flex flex-col md:flex-row">
+      <section className="relative flex min-h-0 flex-1 flex-col justify-end">
+        <div
+          ref={viewport}
+          aria-label="Xoay nhân vật"
+          role="slider" tabIndex={0}
+          aria-valuemin={0} aria-valuemax={360}
+          aria-valuenow={Math.round(((angle * 180 / Math.PI) % 360 + 360) % 360)}
+          className="flex-1 touch-none cursor-grab active:cursor-grabbing"
+          onPointerDown={(e) => {
+            e.currentTarget.setPointerCapture(e.pointerId);
+            drag.current = { x: e.clientX, angle };
+          }}
+          onPointerMove={(e) => {
+            if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+              setAngle(drag.current.angle + (e.clientX - drag.current.x) * 0.014);
+            }
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+              e.preventDefault();
+              setAngle(angle + (e.key === 'ArrowLeft' ? -1 : 1) * Math.PI / 8);
+            }
+          }}
+        />
+        <div className="flex items-center justify-center gap-4 py-3 md:py-6 text-sm bg-gradient-to-t from-[#050b17e8] to-transparent">
+          <button type="button" className="flex gap-2 items-center rounded-full px-4 py-2 bg-[#0a1626df] border border-[#e6bc77]/50 text-[#ffdfa3] cursor-pointer" onClick={() => setClose(!close)}>
+            {close ? <PersonStanding size={17}/> : <ScanFace size={17}/>}
+            {close ? 'Toàn thân' : 'Cận mặt'}
+          </button>
+          <span className="drop-shadow-[0_1px_2px_black]">Kéo để xoay</span>
+          <button type="button" className="rounded-full p-2 bg-[#0a1626df] border border-[#e6bc77]/50 cursor-pointer" aria-label="Xem chính diện" onClick={() => setAngle(0)}><RotateCcw size={16}/></button>
+        </div>
+      </section>
+      <form onSubmit={handleSubmit} className="flex flex-col h-[54dvh] md:h-full w-full md:w-[min(49vw,570px)] bg-[#0b1828f5] text-[#fff6e3] border-l border-[#efd49a]/40 shadow-2xl">
+        <div className="flex-1 min-h-0 overflow-y-auto scroll-ink px-5 pt-4 md:px-8 md:pt-8">
+        <div className="flex justify-between items-center mb-3 text-sm text-[#cfbc98]">
           <span>{accountName}</span>
           <button type="button" className="cursor-pointer text-[#ffcf88] hover:underline" onClick={onLogout}>Đăng xuất</button>
         </div>
-        <div className="flex flex-col sm:flex-row items-center gap-4 pb-3.5 mb-3.5 border-b border-[#e5b553]/30">
-          <div className="relative w-18 h-18 sm:w-22 sm:h-22 rounded-xl overflow-hidden border-2 border-[#f2c65e] shrink-0 shadow-[0_8px_24px_rgba(0,0,0,0.5)]">
-            <img
-              src={getClanPortrait(clanId)}
-              alt={selectedClan.shortName}
-              referrerPolicy="no-referrer"
-              className="w-full h-full object-cover object-top"
-            />
-          </div>
-          <div className="text-center sm:text-left flex-1 min-w-0">
-            <p className="text-[11px] tracking-[0.2em] uppercase text-[#f2c65e] mb-0.5 font-semibold">
-              MMORPG Kiếm Hiệp 3D · Thiếu Niên Ca Hành
-            </p>
-            <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#fff5d9]">
-              Thiếu Niên Kiếm Hành Online
-            </h1>
-            <p className="mt-1 text-xs text-[#e3d7be] leading-relaxed">
-              7 đại khu vực liên thông · 7 kiểu trang phục riêng biệt · Tự chọn binh khí &amp; bái sư tương hợp!
-            </p>
-          </div>
-        </div>
-
+        <h1 className="font-display text-2xl md:text-4xl text-[#ffe2af] mb-5">{selectedClan.name}</h1>
         <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-3 mb-3.5 items-end">
           <div>
             <label htmlFor="hero-name" className="block text-xs font-semibold text-[#f2c65e] mb-1">
@@ -148,11 +171,16 @@ export function EntryOverlay({
           </div>
         </div>
 
-        <div className="mb-3.5">
-          <p className="text-xs font-semibold text-[#f2c65e] mb-1.5">
-            1. Chọn gia tộc / thế lực xuất thân
-          </p>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+        <div className="grid grid-cols-3 mb-4 border-b border-[#dab368]/25">
+          {['Gia tộc', 'Binh khí', 'Trang phục'].map(label =>
+            <button type="button" key={label} aria-pressed={tab === label} onClick={() => setTab(label)}
+              className={`py-3 cursor-pointer text-sm border-b-2 ${tab === label ? 'border-[#eeb865] text-[#ffe1aa]' : 'border-transparent text-[#bbc2cc]'}`}>
+              {label}
+            </button>
+          )}
+        </div>
+        <div hidden={tab !== 'Gia tộc'} className="mb-3.5">
+          <div className="grid grid-cols-2 gap-2">
             {CLANS.map((clan) => {
               const active = clan.id === clanId;
               return (
@@ -166,14 +194,10 @@ export function EntryOverlay({
                       : 'bg-[#0f1623] border-[#e5b553]/22 text-[#cfc5b0] hover:border-[#e5b553]/60 hover:text-[#fff6e3]'
                   }`}
                 >
-                  <img
-                    src={getClanPortrait(clan.id)}
-                    alt={clan.shortName}
-                    referrerPolicy="no-referrer"
-                    className={`w-11 h-11 rounded-lg object-cover object-top shrink-0 border ${
-                      active ? 'border-[#f5c85c]' : 'border-white/15'
-                    }`}
-                  />
+                  <span aria-hidden="true" className="grid place-items-center rounded-full shrink-0 w-9 h-9 font-display border text-lg"
+                    style={{ backgroundColor: clan.robeColor, borderColor: clan.trimColor, color:'#fff', textShadow:'0 1px 3px #000' }}>
+                    {clan.shortName[0]}
+                  </span>
                   <div className="min-w-0 flex-1">
                     <span className="text-xs font-semibold block truncate">{clan.shortName}</span>
                     <p className="text-[10px] text-[#f2c65e] truncate">{clan.familyLine}</p>
@@ -190,11 +214,8 @@ export function EntryOverlay({
         </div>
 
         {/* 2. Weapon Choice */}
-        <div className="mb-3.5">
-          <p className="text-xs font-semibold text-[#f2c65e] mb-1.5">
-            2. Chọn binh khí sở trường (quyết định tuyệt học bái sư phù hợp)
-          </p>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <div hidden={tab !== 'Binh khí'} className="mb-4">
+          <div className="grid grid-cols-2 gap-2">
             {WEAPON_OPTIONS.map((w) => {
               const active = weapon === w.id;
               return (
@@ -217,11 +238,8 @@ export function EntryOverlay({
         </div>
 
         {/* 3. Distinct Outfit Style Choice */}
-        <div className="mb-4">
-          <p className="text-xs font-semibold text-[#f2c65e] mb-1.5">
-            3. Chọn kiểu trang phục (mỗi kiểu có tạo hình 3D riêng)
-          </p>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+        <div hidden={tab !== 'Trang phục'} className="mb-4">
+          <div className="grid grid-cols-2 gap-1.5">
             {OUTFIT_OPTIONS.map((o) => {
               const active = outfitStyle === o.id;
               return (
@@ -243,9 +261,10 @@ export function EntryOverlay({
           </div>
         </div>
 
-        <div className="flex items-center justify-between gap-4 pt-3 border-t border-[#e5b553]/30">
+        </div>
+        <div className="flex items-center justify-between gap-4 px-5 md:px-8 py-4 border-t border-[#e5b553]/30">
           <span className="text-xs text-[#dfd3b8] tabular-nums">
-            {onlineCount > 0 ? `${onlineCount} đồng đạo đang online` : 'Không cần đăng nhập · Vào chiến ngay'}
+            {onlineCount > 0 ? `${onlineCount} đồng đạo đang online` : 'Sẵn sàng vào game'}
           </span>
           <button
             type="submit"

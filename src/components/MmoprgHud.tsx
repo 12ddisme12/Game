@@ -19,7 +19,6 @@ import {
   Wind,
   Zap,
 } from 'lucide-react';
-import { getClanPortrait } from '../assets/art.ts';
 import type {
   ClanInfo,
   MasterNpc,
@@ -159,7 +158,7 @@ export function MmorpgHud({
       {/* TOP-LEFT: Classic MMORPG Character Status Frame */}
       <div className="fixed top-3 left-3 z-20 pointer-events-auto hud-panel rounded-xl px-3 py-2.5 w-[278px] sm:w-[308px]">
         <div className="flex items-center gap-2.5">
-          {/* Painted Clan Portrait / Level Badge */}
+          {/* Clan Monogram / Level Badge */}
           <button
             type="button"
             onClick={() => onOpenDrawer('clan')}
@@ -167,12 +166,9 @@ export function MmorpgHud({
             style={{ backgroundColor: clan.robeColor }}
             title="Đổi gia tộc / hiệp danh / nạp model 3D .glb"
           >
-            <img
-              src={getClanPortrait(clan.id)}
-              alt={clan.shortName}
-              referrerPolicy="no-referrer"
-              className="w-full h-full object-cover object-top rounded-[10px]"
-            />
+            <span className="font-display text-2xl text-white drop-shadow-md" aria-label={clan.shortName}>
+              {clan.shortName[0]}
+            </span>
             <span className="absolute -bottom-1.5 -right-1.5 px-1.5 py-0 rounded bg-[#f0c560] text-[#1a1308] text-[10px] font-bold tabular-nums border border-[#1a1308]">
               {level}
             </span>

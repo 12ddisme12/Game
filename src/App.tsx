@@ -46,7 +46,7 @@ import {
   type MiniMapSnapshot,
   type ProjectedLabel,
 } from './game/world.ts';
-import { EntryOverlay } from './components/EntryOverlay.tsx';
+import { EntryOverlay, type CharacterChoice } from './components/EntryOverlay.tsx';
 import { MmorpgHud, type ChatLine, type DrawerKind } from './components/MmoprgHud.tsx';
 import { RpgDrawers } from './components/RpgDrawers.tsx';
 
@@ -601,6 +601,17 @@ export default function App({ account, onLogout }: GameProps) {
     };
   }, [pushChat]);
 
+  const previewCharacter = useCallback((
+    selected: ClanInfo, choice: CharacterChoice, rect: DOMRect, angle: number, close: boolean,
+  ) => {
+    worldRef.current?.previewCharacter(selected, realm.index, {
+      weapon: choice.weapon,
+      outfitStyle: choice.outfitStyle,
+      isFemale: choice.gender === 'female',
+      hasHat: choice.outfitStyle === 'assassin',
+    }, rect, angle, close);
+  }, [realm.index]);
+
   const handleEnter = (
     name: string,
     chosenClan: ClanInfo,
@@ -971,6 +982,7 @@ export default function App({ account, onLogout }: GameProps) {
           defaultWeapon={weapon}
           defaultOutfit={outfitStyle}
           onlineCount={totalOnline}
+          onPreview={previewCharacter}
           onEnter={handleEnter}
         />
       )}

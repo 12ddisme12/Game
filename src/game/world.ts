@@ -280,7 +280,7 @@ export class KiemHanhWorld {
   private keys = new Set<string>();
   private orbitYaw = 0;
   private orbitPitch = 0.24;
-  private orbitDist = 8.4;
+  private orbitDist = 5.8;
   private isDragging = false;
   private dragMoved = false;
   private pointerDownPos = { x: 0, y: 0 };
@@ -326,7 +326,7 @@ export class KiemHanhWorld {
 
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color('#4a7eb5');
-    this.fog = new THREE.FogExp2('#7aa3c7', 0.0028);
+    this.fog = new THREE.FogExp2('#7aa3c7', 0.018);
     this.scene.fog = this.fog;
 
     const pmrem = new THREE.PMREMGenerator(this.renderer);
@@ -357,16 +357,16 @@ export class KiemHanhWorld {
     if (!this.isSoftwareGl) {
       this.keyLight.castShadow = true;
       this.keyLight.shadow.mapSize.set(2048, 2048);
-      this.keyLight.shadow.camera.left = -80;
-      this.keyLight.shadow.camera.right = 80;
-      this.keyLight.shadow.camera.top = 80;
-      this.keyLight.shadow.camera.bottom = -80;
+      this.keyLight.shadow.camera.left = -24;
+      this.keyLight.shadow.camera.right = 24;
+      this.keyLight.shadow.camera.top = 24;
+      this.keyLight.shadow.camera.bottom = -24;
       this.keyLight.shadow.camera.near = 2;
       this.keyLight.shadow.camera.far = 210;
       this.keyLight.shadow.bias = -0.0004;
-      this.keyLight.shadow.normalBias = 0.025;
+      this.keyLight.shadow.normalBias = 0.012;
     }
-    this.scene.add(this.keyLight);
+    this.scene.add(this.keyLight, this.keyLight.target);
 
     this.rimLight = new THREE.DirectionalLight('#86b8f0', 0.48);
     this.rimLight.position.set(-46, 22, -42);
@@ -535,6 +535,8 @@ export class KiemHanhWorld {
       new THREE.CircleGeometry(9.2, 48),
       new THREE.MeshStandardMaterial({
         map: tex.courtyardMedallion,
+        bumpMap: tex.stoneBump,
+        bumpScale: 0.042,
         roughness: 0.72,
         metalness: 0.14,
         polygonOffset: true,
@@ -1068,7 +1070,7 @@ export class KiemHanhWorld {
       this.rimLight.intensity = 0.48;
       this.scene.environmentIntensity = 0.42;
       this.renderer.toneMappingExposure = 0.96;
-      this.fog.density = 0.0028;
+      this.fog.density = 0.018;
     } else if (mode === 'dusk') {
       this.keyLight.color.set('#ffbe7a');
       this.keyLight.intensity = 1.45;
@@ -1079,7 +1081,7 @@ export class KiemHanhWorld {
       this.rimLight.intensity = 0.55;
       this.scene.environmentIntensity = 0.38;
       this.renderer.toneMappingExposure = 0.98;
-      this.fog.density = 0.0038;
+      this.fog.density = 0.021;
     } else {
       this.keyLight.color.set('#bfd4f2');
       this.keyLight.intensity = 1.25;
@@ -1090,7 +1092,7 @@ export class KiemHanhWorld {
       this.rimLight.intensity = 0.6;
       this.scene.environmentIntensity = 0.32;
       this.renderer.toneMappingExposure = 1.0;
-      this.fog.density = 0.0046;
+      this.fog.density = 0.024;
     }
   }
 
@@ -1099,7 +1101,35 @@ export class KiemHanhWorld {
     const camY = 2.0 + Math.sin(this.orbitPitch) * this.orbitDist;
     const camZ = this.localZ + Math.cos(this.orbitYaw) * Math.cos(this.orbitPitch) * this.orbitDist;
     this.camera.position.set(camX, Math.max(2.2, camY), camZ);
-    this.camera.lookAt(this.localX, 1.5, this.localZ);
+    this.camera.lookAt(this.localX, this.orbitDist < 4 ? 1.1 + this.orbitDist * 0.1 : 1.5, this.localZ);
+  }
+
+  // The character selector shares the gameplay camera, lighting, materials and rig.
+  public previewCharacter(clan: ClanInfo, realmIndex: number, appearance: HeroAppearance,
+    frame: DOMRect, angle: number, close: boolean) {
+    if (this.entered || !frame.width || !frame.height) return;
+    this.localRealmIndex = realmIndex;
+    this.buildLocalRig(clan, appearance);
+    if (!this.localRig) return;
+    const { spawnX, spawnZ } = REGIONS[0];
+    const rig = this.localRig;
+    rig.root.position.set(spawnX, 0, spawnZ);
+    rig.root.rotation.y = angle;
+    rig.setPose('idle', this.elapsed, 0);
+    const bounds = this.container.getBoundingClientRect();
+    const head = rig.head.getWorldPosition(new THREE.Vector3());
+    const focus = close ? head.y - 0.09 : 1.07;
+    const height = close ? 0.91 : 2.68;
+    const width = close ? 1.02 : 3.15;
+    const scale = Math.min(frame.width / width, frame.height / height);
+    const distance = close ? 2.3 : 5.3;
+    this.camera.zoom = 2 * distance * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) * scale / bounds.height;
+    this.camera.position.set(spawnX, focus + (close ? 0.04 : 0.38), spawnZ + distance);
+    this.camera.lookAt(spawnX, focus, spawnZ);
+    this.camera.setViewOffset(bounds.width, bounds.height,
+      (bounds.width - frame.width) / 2 - (frame.left - bounds.left),
+      (bounds.height - frame.height) / 2 - (frame.top - bounds.top),
+      bounds.width, bounds.height);
   }
 
   public enterWorld(clan: ClanInfo, realmIndex: number, appearance?: HeroAppearance) {
@@ -1111,7 +1141,9 @@ export class KiemHanhWorld {
     this.localYaw = start.spawnYaw;
     this.orbitYaw = 0;
     this.orbitPitch = 0.24;
-    this.orbitDist = 8.4;
+    this.orbitDist = 5.8;
+    this.camera.zoom = 1;
+    this.camera.clearViewOffset();
     const activeRig = this.customGlbRig ?? this.localRig;
     if (activeRig) {
       activeRig.root.position.set(this.localX, 0, this.localZ);
@@ -1133,16 +1165,33 @@ export class KiemHanhWorld {
   }
 
   private buildLocalRig(clan: ClanInfo, appearance?: HeroAppearance) {
-    this.lastClan = clan;
     const resolved: HeroAppearance = appearance ?? {
       weapon: clan.weapon,
       outfitStyle: clan.outfitStyle,
       isFemale: clan.defaultGender === 'female',
       hasHat: clan.hasHat,
     };
+    const last = this.lastAppearance;
+    if (this.localRig && this.lastClan?.id === clan.id && last &&
+        last.isFemale === resolved.isFemale && last.weapon === resolved.weapon &&
+        last.outfitStyle === resolved.outfitStyle && last.hasHat === resolved.hasHat) {
+      this.setLocalRealm(this.localRealmIndex);
+      return;
+    }
+    this.lastClan = clan;
     this.lastAppearance = resolved;
     if (this.localRig) {
       this.scene.remove(this.localRig.root);
+      // Dispose mesh buffers on wardrobe swaps. The world owns the texture maps.
+      const materials = new Set<THREE.Material>();
+      const geometries = new Set<THREE.BufferGeometry>();
+      this.localRig.root.traverse(node => {
+        if (!(node instanceof THREE.Mesh)) return;
+        geometries.add(node.geometry);
+        for (const mat of [node.material].flat()) materials.add(mat);
+      });
+      for (const geometry of geometries) geometry.dispose();
+      for (const material of materials) material.dispose();
     }
     if (this.customGlbRig) {
       this.customGlbRig.root.visible = true;
@@ -1699,7 +1748,7 @@ export class KiemHanhWorld {
       this.dragMoved = true;
     }
     this.orbitYaw -= dx * 0.0065;
-    this.orbitPitch = THREE.MathUtils.clamp(this.orbitPitch + dy * 0.005, 0.18, 1.02);
+    this.orbitPitch = THREE.MathUtils.clamp(this.orbitPitch + dy * 0.005, -0.08, 1.02);
   };
 
   private handlePointerUp = (e: PointerEvent) => {
@@ -1748,7 +1797,7 @@ export class KiemHanhWorld {
 
   private handleWheel = (e: WheelEvent) => {
     if (!this.entered || this.interactionBlocked) return;
-    this.orbitDist = THREE.MathUtils.clamp(this.orbitDist + e.deltaY * 0.009, 7.0, 26.0);
+    this.orbitDist = THREE.MathUtils.clamp(this.orbitDist + e.deltaY * 0.009, 2.65, 26.0);
   };
 
   private handleContextLost = (e: Event) => {
@@ -1918,6 +1967,8 @@ export class KiemHanhWorld {
       this.updateLocalPlayer(dt);
       this.updateEnemies(dt);
       this.updateChaseCamera(dt);
+    } else if (this.localRig) {
+      this.localRig.setPose('idle', this.elapsed, 0);
     } else {
       // Heroic sweeping vista framing the crimson-gold imperial archway, peach trees & misty peaks
       const sway = Math.sin(this.elapsed * 0.12) * 8.5;
@@ -1928,6 +1979,7 @@ export class KiemHanhWorld {
 
     // Remote players lerp
     for (const entry of this.remotePlayers.values()) {
+      entry.rig.root.visible = this.entered;
       const prevX = entry.rig.root.position.x;
       const prevZ = entry.rig.root.position.z;
       const nx = THREE.MathUtils.damp(prevX, entry.tx, 7.5, dt);
@@ -1948,6 +2000,12 @@ export class KiemHanhWorld {
       this.emitMiniMap();
     }
 
+    // Follow the player with a tighter shadow frustum, snapped to texel increments.
+    const cell = 48 / this.keyLight.shadow.mapSize.x;
+    const lightX = Math.round(this.localX / cell) * cell;
+    const lightZ = Math.round(this.localZ / cell) * cell;
+    this.keyLight.target.position.set(lightX, 0, lightZ);
+    this.keyLight.position.set(lightX + 42, 46, lightZ + 36);
     if (this.composer && !this.isSoftwareGl) {
       this.composer.render();
     } else {
@@ -2145,9 +2203,9 @@ export class KiemHanhWorld {
     const camY = 1.9 + Math.sin(this.orbitPitch) * this.orbitDist;
     const camZ = this.localZ + Math.cos(this.orbitYaw) * Math.cos(this.orbitPitch) * this.orbitDist;
     this.camera.position.x = THREE.MathUtils.damp(this.camera.position.x, camX, 7.2, dt);
-    this.camera.position.y = THREE.MathUtils.damp(this.camera.position.y, Math.max(2.0, camY), 7.2, dt);
+    this.camera.position.y = THREE.MathUtils.damp(this.camera.position.y, Math.max(1.12, camY), 7.2, dt);
     this.camera.position.z = THREE.MathUtils.damp(this.camera.position.z, camZ, 7.2, dt);
-    this.camera.lookAt(this.localX, 1.5, this.localZ);
+    this.camera.lookAt(this.localX, this.orbitDist < 4 ? 1.1 + this.orbitDist * 0.1 : 1.5, this.localZ);
   }
 
   private emitLabels() {

@@ -137,10 +137,17 @@ function lock(parent, color, width, ...points) {
 function headDesign(head, f) {
   head.scale.set(f ? 0.56 : 0.579, 0.616, 0.604);
   const face = oval(head, skin, 0, 0, 0, 0.279, 0.326, 0.276);
-  face.geometry = sphere.clone();
+  face.geometry = new T.SphereGeometry(1, 80, 64);
   const pos = face.geometry.attributes.position;
-  for (let i = 0; i < pos.count; i++)
-    pos.setX(i, pos.getX(i) * (1 + 0.35 * Math.min(0, pos.getY(i))));
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i);
+    pos.setX(i, x * (1 + 0.39 * Math.min(0, y)));
+    if (pos.getZ(i) > 0) {
+      const bridge = 0.082 * Math.exp(-((x / 0.09) ** 2 + ((y + 0.21) / 0.28) ** 2));
+      const tip = 0.079 * Math.exp(-((x / 0.12) ** 2 + ((y + 0.36) / 0.08) ** 2));
+      pos.setZ(i, pos.getZ(i) + bridge + tip);
+    }
+  }
   face.geometry.computeVertexNormals();
   oval(head, hair, 0, 0.09, -0.075, 0.306, 0.326, 0.3);
   oval(head, hair, 0, 0.32, -0.19, 0.15, 0.15, 0.15);
@@ -274,8 +281,7 @@ function headDesign(head, f) {
     [-0.2, 0.04, 0.186],
     [-0.177, -0.112, 0.23],
   );
-  oval(head, skin, 0, -0.08, 0.263, 0.016, 0.059, 0.023);
-  oval(head, skin, 0, -0.118, 0.264, 0.022, 0.019, 0.029);
+
   curve(
     head,
     f ? 0xb83a44 : 0x843931,
@@ -354,24 +360,23 @@ export function warrior(f, kind = f ? 'spear' : 'sword') {
     chest = group(body);
   root.name = f ? 'LoiGia_Thuong' : 'LoiGia_Dao';
   const coat = f ? red : 0x272437;
-  taper(
-    chest,
-    coat,
-    0,
-    0.34,
-    0,
-    f ? 0.243 : 0.306,
-    f ? 0.145 : 0.179,
-    0.58,
-    0.67,
-  );
-  taper(chest, skin, 0, 0.655, 0, 0.076, 0.093, 0.18);
+  const shoulder = f ? 0.239 : 0.29;
+  const tunic = new T.LatheGeometry([
+    new T.Vector2(f ? 0.145 : 0.179, 0.05),
+    new T.Vector2(f ? 0.166 : 0.191, 0.24),
+    new T.Vector2(shoulder * 0.92, 0.45),
+    new T.Vector2(shoulder, 0.55),
+    new T.Vector2(shoulder * 0.73, 0.603),
+    new T.Vector2(0.085, 0.65),
+  ], 36);
+  mesh(chest, tunic, coat).scale.z = 0.68;
+  taper(chest, skin, 0, 0.655, 0, 0.064, 0.079, 0.18);
   for (const s of [-1, 1]) {
     curve(
       chest,
       f ? cream : 0x424053,
       0.039,
-      [s * 0.119, 0.652, 0.077],
+      [s * 0.106, 0.638, 0.065],
       [s * 0.071, 0.515, 0.165],
       [-s * 0.124, 0.28, 0.124],
       [-s * 0.157, 0.145, 0.096],
@@ -380,7 +385,7 @@ export function warrior(f, kind = f ? 'spear' : 'sword') {
       chest,
       gold,
       0.011,
-      [s * 0.147, 0.65, 0.107],
+      [s * 0.131, 0.633, 0.089],
       [s * 0.102, 0.504, 0.194],
       [-s * 0.099, 0.272, 0.169],
       [-s * 0.145, 0.138, 0.14],
@@ -482,7 +487,7 @@ export function warrior(f, kind = f ? 'spear' : 'sword') {
       );
   } else blade(weapon, kind === 'spear');
   for (const side of [-1, 1]) {
-    const edge = side * 0.122;
+    const edge = side * 0.083;
     curve(
       chest,
       ink,
@@ -670,9 +675,34 @@ export function animateWarrior(
 export function createLoiGiaRig(options, tex) {
   const hero = warrior(Boolean(options.isFemale), options.weapon);
   const { root, body, head, limbs, weapon } = hero;
-  root.scale.setScalar(0.89);
+  root.scale.setScalar(0.93);
+  // Each rig owns its material instances. Only texture maps come from the world.
+  const palette = new Map();
+  const round = sphere.clone();
+  const fabrics = new Set([ink, cream, red, 0x74162a, 0x861428, 0x272437]);
   root.traverse((node) => {
     if (node.isMesh) {
+      if (node.geometry === sphere) node.geometry = round;
+      const source = node.material;
+      if (!palette.has(source)) {
+        const color = source.color.getHex();
+        const material = source.clone();
+        if (fabrics.has(color)) {
+          material.map = tex.silkPattern;
+          material.bumpMap = tex.silkPattern;
+          material.bumpScale = 0.003;
+          material.roughness = 0.62;
+        } else if (color === gold || color === steel) {
+          material.roughness = 0.28;
+          material.metalness = 0.72;
+          if (color === gold) material.map = tex.goldBrushed;
+        } else if (color === skin) {
+          material.roughness = 0.67;
+          material.emissive.set(0x371815);
+        }
+        palette.set(source, material);
+      }
+      node.material = palette.get(source);
       node.castShadow = true;
       node.receiveShadow = true;
     }
@@ -688,7 +718,7 @@ export function createLoiGiaRig(options, tex) {
     new T.PlaneGeometry(2.4, 2.4),
     auraMaterial,
     0,
-    0.043,
+    0.064,
     0,
   );
   auraRing.rotation.x = -pi / 2;
@@ -701,7 +731,7 @@ export function createLoiGiaRig(options, tex) {
       depthWrite: false,
     }),
     0,
-    0.02,
+    0.057,
     0,
   );
   shadow.rotation.x = -pi / 2;

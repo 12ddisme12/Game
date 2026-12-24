@@ -637,7 +637,8 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
   const pineFoliage = finalize(new THREE.CanvasTexture(pnC), 1, 1, true, true);
 
   // 17. Imperial blue-slate & antique-gold courtyard medallion (rich regal contrast, zero glare)
-  const [cmC, cmCtx] = makeCanvas(512, 512);
+  const [cmC, cmCtx] = makeCanvas(1536, 1536);
+  cmCtx.scale(3, 3);
   cmCtx.fillStyle = '#5c6673';
   cmCtx.fillRect(0, 0, 512, 512);
   cmCtx.save();
@@ -701,6 +702,12 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
   cmCtx.arc(0, 22, 7, 0, Math.PI * 2);
   cmCtx.fill();
   cmCtx.restore();
+  // Tile the slate grain over the inlay to make it read as part of the plaza.
+  cmCtx.globalCompositeOperation = 'overlay';
+  cmCtx.globalAlpha = 0.46;
+  for (let x = 0; x < 512; x += 128) {
+    for (let y = 0; y < 512; y += 128) cmCtx.drawImage(stoneC, x, y, 128, 128);
+  }
   const courtyardMedallion = finalize(new THREE.CanvasTexture(cmC), 1, 1, true, true);
 
   // 18. Imperial archway carved golden-lacquer plaque ("TUYẾT LẠC")
