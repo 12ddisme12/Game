@@ -1,6 +1,6 @@
 import {buildVillage, blockedInVillage, villageHeight} from './tuyetLac.ts';
 import { PortraitPass } from './portrait.ts';
-import { createLoiGiaRig } from './loiGia.js';
+import { createClanRig } from './loiGia.js';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -215,8 +215,8 @@ function createPlayerRig(
   options: Parameters<typeof createMartialArtistRig>[0],
   textures: Parameters<typeof createMartialArtistRig>[1],
 ): CharacterRig {
-  if (clan.id === 'loi-gia' && options.outfitStyle === 'warrior') {
-    return createLoiGiaRig(options, textures);
+  if (options.outfitStyle === clan.outfitStyle) {
+    return createClanRig(clan, options, textures);
   }
   return createMartialArtistRig(options, textures);
 }

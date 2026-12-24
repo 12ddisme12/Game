@@ -155,7 +155,139 @@ function decorate(node, quadrant) {
   return node;
 }
 
-function headDesign(head, f) {
+// Clan-specific details sit on the same animated joints as the original warrior.
+const designs = {
+  'tieu-thi': { sash: 0x9f6232, lining: 0x365991, stone: 0x42bda9, jaw: -.032, eyes: 1.84, length: .9 },
+  'duong-mon': { sash: 0x73ac99, lining: 0x164e50, stone: 0x8ae7cc, jaw: .034, eyes: 1.92, length: .72 },
+  'on-gia': { sash: 0xb193cf, lining: 0x724988, stone: 0x6ef2b6, jaw: .065, eyes: 1.97, length: 1.09 },
+  'am-ha': { sash: 0x6e1721, lining: 0x16131e, stone: 0xdd2034, jaw: -.048, eyes: 1.88, length: .84 },
+  'tuyet-nguyet': { sash: 0x68c2c9, lining: 0x96c9de, stone: 0x40cbd3, jaw: .025, eyes: 2, length: 1.18 },
+};
+
+function headdress(head, f, look) {
+  const {style, stone, sash, robe} = look;
+  if (style === 'assassin') {
+    // A fitted veil tapers from the nose down around the jaw.
+    const veil = new T.SphereGeometry(1,40,18,-pi,2*pi,1.72,1.39);
+    const pos = veil.attributes.position;
+    for (let i=0; i<pos.count; i++) {
+      const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+      pos.setXYZ(i,.288*x, .338*y-.026+.019*z, .35*z+.018);
+    }
+    veil.computeVertexNormals();
+    mesh(head,veil,robe);
+    curve(head,sash,.008,[-.24,-.071,.184],[0,-.058,.37],[.24,-.071,.184]);
+    if (look.hasHat) {
+      const hat = group(head,0,.31,-.04);
+      hat.rotation.x = .075;
+      taper(hat,robe,0,.089,0,.074,.78,.31);
+      mesh(hat,new T.TorusGeometry(.778,.016,6,56),sash,0,-.066,0).rotation.x=pi/2;
+      for (let i=0; i<12; i++) {
+        const a=i*pi/6;
+        curve(hat,0x463941,.007,[0,.25,0],[.38*cos(a),.114,.38*sin(a)],[.775*cos(a),-.06,.775*sin(a)]);
+      }
+      for (const s of [-1,1]) {
+        curve(hat, sash,.012,[s*.63,-.02,0],[s*.55,-.51,.02],[s*.59,-.97,-.18]);
+      }
+    }
+    return;
+  }
+  const crown = group(head,0,.357,.066);
+  if (style === 'imperial') {
+    taper(crown,robe,0,.067,0,.146,.183,.19,.88);
+    for (const h of [-.012,.146]) taper(crown,gold,0,h,0,.185,.185,.024,.91);
+    for (let i=-3; i<=3; i++) {
+      const h=.127-.023*Math.abs(i);
+      const spike=oval(crown,gold,i*.043,.126,.128,.023,h,.023);
+      spike.rotation.z=-i*.17;
+    }
+    jewel(crown,stone,0,.075,.176,.063);
+  } else if (style === 'scholar') {
+    taper(crown,robe,0,.063,0,.098,.145,.175);
+    taper(crown,gold,0,.12,0,.13,.128,.016);
+    taper(crown,stone,0,.076,0,.012,.012,.81).rotation.z=pi/2;
+    for (const s of [-1,1]) {
+      lock(crown,sash,.031,[0,.06,.078],[s*.22,.093,.027],[s*.39,.17,-.035]);
+    }
+  } else if (style === 'celestial') {
+    const moon = mesh(crown,new T.TorusGeometry(.132,.019,8,48,pi*1.46),gold,0,.072,.085);
+    moon.rotation.z=pi*.77;
+    jewel(crown,stone,0,.03,.102,.062);
+    for (const s of [-1,1]) {
+      for(let i=0;i<3;i++) {
+        lock(crown,i===1?sash:cream,.025,[s*.05,0,.11],[s*.16,.018+i*.04,.081],
+          [s*(.32-i*.045),.044+i*.065,.038]);
+      }
+    }
+  } else {
+    for (const s of [-1,1]) {
+      lock(crown,gold,.03,[s*.025,0,.098],[s*.16,.08,.076],[s*.185,.209,.02]);
+      for (let i=0; i<4; i++) {
+        oval(crown, i%2 ? stone : sash, s*(.05+.027*i),.014+i*.024,.115,.024,.04,.017);
+      }
+    }
+  }
+  if (f) {
+    for (const s of [-1,1]) {
+      curve(head,gold,.005,[s*.252,.178,.191],[s*.319,.108,.14],[s*.335,-.238,.118]);
+      jewel(head,stone,s*.335,-.255,.118,.037);
+    }
+  }
+}
+
+function clanAccessories(chest,body,look) {
+  const {style,stone,lining,sash,robe}=look;
+  if (style==='alchemist') {
+    const bottle = group(body,-.272,.015,.115);
+    bottle.rotation.z=-.29;
+    oval(bottle,stone,0,-.144,0,.089,.103,.089);
+    oval(bottle,stone,0,-.022,0,.061,.064,.061);
+    for (const y of [-.073,.027]) taper(bottle,gold,0,y,0,.05,.05,.02);
+    taper(bottle,0x693f38,0,.06,0,.036,.026,.048);
+    for (let i=0; i<15; i++) {
+      const a=i*pi/14;
+      oval(chest,i%3 ? stone : gold,.147*cos(a),.565-.186*sin(a),.172+.044*sin(a),.017,.018,.017);
+    }
+  } else if (style==='scholar') {
+    const fan=group(body,-.21,-.12,.218);
+    fan.rotation.z=-.38;
+    for(let i=-5;i<=5;i++) {
+      const rib=group(fan);
+      rib.rotation.z=i*.107;
+      taper(rib,i%2 ? sash : cream,0,.146,0,.018,.002,.273,.33);
+      taper(rib,gold,0,.034,.006,.003,.004,.115);
+    }
+    jewel(fan,stone,0,.017,.016,.027);
+  } else if (style==='assassin') {
+    for(const y of [.535,.596,.643]) {
+      const wrap=taper(chest,y===.596 ? sash : robe,0,y,0,.15,.177,.072,1.08);
+      wrap.rotation.z=(y-.59)*2;
+    }
+    for (let i=0;i<3;i++) {
+      const dart=group(body,-.215+i*.032,.109,.151);
+      dart.rotation.z=.31;
+      taper(dart,steel,0,-.12,0,.012,.001,.207);
+      jewel(dart,stone,0,0,0,.017);
+    }
+  } else if (style==='celestial') {
+    for(const s of [-1,1]) {
+      for(let i=0;i<4;i++) {
+        const petal=oval(chest,i%2 ? lining : cream,s*(.113+i*.032),.54+i*.016,.116,.038,.104,.019);
+        petal.rotation.z=-s*(.39+i*.21);
+      }
+    }
+  } else {
+    for (const s of [-1,1]) {
+      for(let i=0;i<3;i++) {
+        curve(chest,gold,.005,[s*.201,.554-i*.04,.147],
+          [s*.145,.45-i*.034,.179],[s*.077,.449-i*.047,.202]);
+      }
+    }
+  }
+}
+
+
+function headDesign(head, f, look) {
   head.scale.set(f ? 0.478 : 0.505, 0.548, 0.555);
   const face = oval(head, skin, 0, 0, 0, 0.279, 0.326, 0.276);
   face.name = 'Face';
@@ -167,7 +299,7 @@ function headDesign(head, f) {
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
     const jaw = Math.max(0, -y);
-    pos.setX(i, x * (1 - (f ? 0.42 : 0.29) * jaw ** 1.45));
+    pos.setX(i, x * (1 - ((f ? 0.42 : 0.29) + (look?.jaw ?? 0)) * jaw ** 1.45));
     const front = T.MathUtils.smoothstep(z, 0, 0.65);
     const bridge = 0.13 * bell(x, 0.115) * bell(y + 0.21, 0.29);
     const tip = 0.107 * bell(x, 0.141) * bell(y + 0.35, 0.084);
@@ -182,7 +314,7 @@ function headDesign(head, f) {
     tone.setRGB(1, 1 - warmth, 1 - 0.78 * warmth).multiplyScalar(1 - 0.24 * hairShade);
     complexion.push(tone.r, tone.g, tone.b);
     const eyeBand = bell(y + 0.06, 0.155);
-    const u = T.MathUtils.clamp(0.5 + azimuth / 1.89, 0.006, 0.994);
+    const u = T.MathUtils.clamp(0.5 + azimuth / (look?.eyes ?? 1.89), 0.006, 0.994);
     const v = T.MathUtils.clamp(0.747 + 1.043 * y - (y + 0.06) * 0.295 * eyeBand, 0.02, 0.98);
     uv.setXY(i, (Number(f) + u) / 2, v);
   }
@@ -192,6 +324,7 @@ function headDesign(head, f) {
   oval(head, hair, 0, 0.32, -0.19, 0.15, 0.15, 0.15);
   taper(head, gold, 0, 0.396, -0.19, 0.11, 0.117, 0.055);
   const tail = joint(head, 'Ponytail', 0, 0.4, -0.2);
+  if (look) tail.scale.y = look.length;
   const guides = [];
   for (const s of [-1, 1]) {
     const reach = f ? 0.63 : 0.43;
@@ -203,7 +336,7 @@ function headDesign(head, f) {
       [[[s*0.06,0.335,0.117],[s*0.215,0.25,0.117],[s*0.301,0.091,0.012],
         [s*0.285,-0.21,-0.083],[s*0.335,-reach,-0.231]], 23, 0.067],
     );
-    if (f) {
+    if (f && !look) {
       const blossom = group(head,s*.262,.192,.209);
       for (let i = 0; i < 5; i++) {
         const a = i*2*pi/5;
@@ -223,32 +356,36 @@ function headDesign(head, f) {
       [0.156,f ? 0.064 : 0.007,0.249]], 12, f ? 0.027 : 0.044],
   );
   strands(head, guides);
-  // A phoenix comb for the spear bearer and a high lacquered crown for the swordsman.
-  const crest = group(head, 0, 0.33, 0.095);
-  for (const side of [-1,1]) {
-    curve(crest, gold, .007, [0,.04,.08],[side*.11,.016,.058],
-      [side*.176,-.048,.079],[side*.211,-.105,.103]);
-    for (let i=0; i<4; i++) {
-      const length = (f ? .135 : .084)-i*.018;
-      const x = side*(.016+i*.037);
-      const fin = oval(crest, gold, x, length*.43-i*.015, .039, .023, length*.65, .02);
-      fin.rotation.z = -side*(.23+i*.18);
-      const enamel = oval(crest, f ? red : ink, x, length*.43-i*.015, .05, .016, length*.49, .016);
-      enamel.rotation.z = fin.rotation.z;
-    }
-    if (f) {
-      curve(head, gold, .0036, [side*.245,.215,.204],[side*.139,.166,.259],
-        [side*.061,.14,.286],[0,.123,.292]);
-      for (let i=1; i<4; i++) {
-        oval(head, cream,side*.054*i,.123+i*.016,.297-i*.012,.008,.008,.008);
+  if (look) {
+    headdress(head,f,look);
+  } else {
+    // A phoenix comb for the spear bearer and a high lacquered crown for the swordsman.
+    const crest = group(head, 0, 0.33, 0.095);
+    for (const side of [-1,1]) {
+      curve(crest, gold, .007, [0,.04,.08],[side*.11,.016,.058],
+        [side*.176,-.048,.079],[side*.211,-.105,.103]);
+      for (let i=0; i<4; i++) {
+        const length = (f ? .135 : .084)-i*.018;
+        const x = side*(.016+i*.037);
+        const fin = oval(crest, gold, x, length*.43-i*.015, .039, .023, length*.65, .02);
+        fin.rotation.z = -side*(.23+i*.18);
+        const enamel = oval(crest, f ? red : ink, x, length*.43-i*.015, .05, .016, length*.49, .016);
+        enamel.rotation.z = fin.rotation.z;
+      }
+      if (f) {
+        curve(head, gold, .0036, [side*.245,.215,.204],[side*.139,.166,.259],
+          [side*.061,.14,.286],[0,.123,.292]);
+        for (let i=1; i<4; i++) {
+          oval(head, cream,side*.054*i,.123+i*.016,.297-i*.012,.008,.008,.008);
+        }
       }
     }
-  }
-  jewel(crest, gold,0,.035,.086,.057);
-  oval(crest, red,0,.035,.11,.023,.036,.018);
-  if (f) {
-    jewel(head,gold,0,.117,.292,.024);
-    oval(head,red,0,.108,.304,.012,.02,.008);
+    jewel(crest, gold,0,.035,.086,.057);
+    oval(crest, red,0,.035,.11,.023,.036,.018);
+    if (f) {
+      jewel(head,gold,0,.117,.292,.024);
+      oval(head,red,0,.108,.304,.012,.02,.008);
+    }
   }
   strands(tail, [-1,1].map(s => [
     [[0,0,0],[s*0.061,0.074,-0.19],[s*0.108,-0.22,-0.45],
@@ -362,8 +499,10 @@ function headDesign(head, f) {
     );
   return tail;
 }
-function skirt(body, f) {
+function skirt(body, f, look) {
   const panels = [];
+  const length = look?.style === 'assassin' ? .67 : 1;
+  const fullness = look?.style === 'celestial' ? .31 : .252;
   for (let i = -3; i <= 3; i++) {
     const panel = joint(body, 'Hem_' + (i + 3), 0, 0.025, 0);
     panel.rotation.y = i * 0.83 + pi;
@@ -374,8 +513,8 @@ function skirt(body, f) {
         u = pos.getX(j);
       pos.setXYZ(
         j,
-        u * (0.232 + t * 0.252),
-        -t * (0.93 - 0.065 * Math.abs(i) + 0.082 * u - 0.052*u*u),
+        u * (0.232 + t * fullness),
+        -t * length * (0.93 - 0.065 * Math.abs(i) + 0.082 * u - 0.052*u*u),
         0.181 + t * 0.255 + (0.009 + t * 0.014) * sin(u * 15 + t * 1.4) - u * u * 0.12,
       );
     }
@@ -383,9 +522,10 @@ function skirt(body, f) {
     const cloth = mesh(
       panel,
       geo,
-      f ? (Math.abs(i) === 3 ? cream : red) : i < 1 ? 0x861428 : ink,
+      look ? (i%2 ? look.robe : look.lining) :
+        f ? (Math.abs(i) === 3 ? cream : red) : i < 1 ? 0x861428 : ink,
     );
-    if (Math.abs(i) < 3 || !f) decorate(cloth, f || i === 0 ? 0 : 1);
+    if (!look && (Math.abs(i) < 3 || !f)) decorate(cloth, f || i === 0 ? 0 : 1);
     const pt = (i) => [pos.getX(i), pos.getY(i), pos.getZ(i) + 0.004];
     const hem = (row) => Array.from({length:13}, (_, column) => pt(row*13 + column));
     curve(panel, gold, 0.006, ...hem(14));
@@ -399,14 +539,15 @@ function skirt(body, f) {
   }
   return panels;
 }
-export function warrior(f, kind = f ? 'spear' : 'sword') {
+export function warrior(f, kind = f ? 'spear' : 'sword', look = null) {
   const root = new T.Group(),
     body = joint(root, 'Hips', 0, 1.09, 0),
     spine = joint(body, 'Spine', 0, 0.22, 0),
     ribs = joint(spine, 'Chest', 0, 0.22, 0),
     chest = group(ribs, 0, -0.44, 0);
   root.name = f ? 'LoiGia_Thuong' : 'LoiGia_Dao';
-  const coat = f ? red : 0x272437;
+  if (look) root.name = look.id + (f ? '_Nu' : '_Nam');
+  const coat = look?.robe ?? (f ? red : 0x272437);
   const shoulder = f ? 0.215 : 0.274;
   const tunic = new T.LatheGeometry([
     new T.Vector2(f ? 0.14 : 0.173, 0.05),
@@ -418,7 +559,8 @@ export function warrior(f, kind = f ? 'spear' : 'sword') {
   ], 36, -pi);
   const robe = mesh(chest, tunic, coat);
   robe.scale.z = 0.68;
-  decorate(robe, f ? 0 : 1);
+  if (!look || look.style === 'imperial') decorate(robe, look ? 1 : f ? 0 : 1);
+  if (look) clanAccessories(chest,body,look);
   taper(chest, skin, 0, 0.672, 0, 0.066, 0.08, 0.174);
   taper(chest, ink, 0, 0.63, 0, 0.095, 0.13, 0.084, 0.89);
   taper(chest, gold, 0, 0.672, 0, 0.096, 0.097, 0.006, 0.89);
@@ -431,7 +573,7 @@ export function warrior(f, kind = f ? 'spear' : 'sword') {
       [-s*.019,.395,shoulder*.62+.01+overlap],
       [-s*.083,.306,shoulder*.54+.009+overlap],
       [-s*.133,.115,.094],
-    ], f ? .046 : .052, material(f ? cream : ink), material(gold));
+    ], f ? .046 : .052, material(look?.sash ?? (f ? cream : ink)), material(gold));
     curve(chest, gold, .004,[s*.093,.65,.105],[s*.169,.545,.138],
       [s*.158,.426,.154],[s*.104,.406,.181],[0,.36,.205]);
   }
@@ -449,7 +591,7 @@ export function warrior(f, kind = f ? 'spear' : 'sword') {
   jewel(chest, red, 0, 0.08, 0.251, 0.033);
   const neck = joint(ribs, 'Neck', 0, 0.202, 0);
   const head = joint(neck, 'Head', 0, 0.214, 0),
-    tail = headDesign(head, f);
+    tail = headDesign(head, f, look);
   const limbs = [];
   for (const s of [-1, 1]) {
     const side = s < 0 ? 'Right' : 'Left';
@@ -472,15 +614,30 @@ export function warrior(f, kind = f ? 'spear' : 'sword') {
       const radius = f ? .085 : .096;
       taper(arm,gold,0,y,0,radius,radius,.007);
     }
-    shoulderPlates(arm,s,f,material(f ? red : ink),material(gold),material(steel));
-    const relief = f ? .127 : .144;
-    curve(arm,gold,.007,[-s*.082,.019,relief*.65],[0,-.046,relief],
-      [s*.069,.004,relief*.89],[s*.136,.054,.049]);
-    jewel(arm,gold,0,-.054,relief,.036);
-    oval(arm, red,0,-.055,relief+.018,.016,.024,.012);
-    decorate(taper(elbow, ink, 0, -0.142, 0, 0.081, 0.046, 0.336), 2);
-    for (const y of [-0.03, -0.103, -0.28])
-      taper(elbow, gold, 0, y, 0, 0.086 + y * 0.12, 0.086 + y * 0.12, 0.021);
+    if (!look || look.style === 'imperial') {
+      shoulderPlates(arm,s,f,material(f ? red : ink),material(gold),material(steel));
+      const relief = f ? .127 : .144;
+      curve(arm,gold,.007,[-s*.082,.019,relief*.65],[0,-.046,relief],
+        [s*.069,.004,relief*.89],[s*.136,.054,.049]);
+      jewel(arm,gold,0,-.054,relief,.036);
+      oval(arm, red,0,-.055,relief+.018,.016,.024,.012);
+      decorate(taper(elbow, ink, 0, -0.142, 0, 0.081, 0.046, 0.336), 2);
+      for (const y of [-0.03, -0.103, -0.28])
+        taper(elbow, gold, 0, y, 0, 0.086 + y * 0.12, 0.086 + y * 0.12, 0.021);
+    } else {
+      oval(arm,look.robe,0,-.043,0,.107,.132,.111);
+      const wide = look.style === 'scholar' || look.style === 'celestial';
+      const width = wide ? .151 : .071;
+      taper(elbow,look.lining,0,-.125,0,.089,width,.296);
+      taper(elbow,look.sash,0,-.266,0,width+.002,width+.003,.044);
+      taper(elbow,gold,0,-.289,0,width+.004,width+.003,.008);
+      if (look.style === 'alchemist') {
+        for (let i=0;i<2;i++) {
+          const layer = taper(arm,i ? look.lining : look.sash,0,-.02-i*.067,0,.086,.144,.116);
+          layer.rotation.z=-s*.15;
+        }
+      }
+    }
     oval(hand, skin, 0, 0, 0, 0.049, 0.066, 0.048);
     curve(
       elbow,
@@ -528,6 +685,12 @@ export function warrior(f, kind = f ? 'spear' : 'sword') {
   const weapon = group(limbs[f ? 1 : 0].hand, 0, -.011, .022);
   if (kind === 'staff') {
     taper(weapon, 0x541c18, 0, 0, 0, 0.027, 0.028, 1.68);
+    if (look) {
+      for (const sign of [-1,1]) {
+        curve(weapon,gold,.009,[0,.602,0],[sign*.047,.731,0],[0,.826,0]);
+      }
+      jewel(weapon,look.stone,0,.902,0,.052);
+    }
     for (const y of [-0.82, 0.82])
       taper(weapon, gold, 0, y, 0, 0.038, 0.038, 0.11);
   } else if (kind === 'beads') {
@@ -544,7 +707,7 @@ export function warrior(f, kind = f ? 'spear' : 'sword') {
       );
   } else blade(weapon, kind === 'spear');
   const cape = joint(ribs, 'Cape', 0.13, 0.159, -0.134);
-  if (!f) {
+  if (look ? ['imperial','assassin','celestial'].includes(look.style) : !f) {
     const cloth = new T.PlaneGeometry(0.52, 1.36, 16, 24);
     const vertices = cloth.attributes.position;
     for (let i = 0; i < vertices.count; i++) {
@@ -558,7 +721,9 @@ export function warrior(f, kind = f ? 'spear' : 'sword') {
       );
     }
     cloth.computeVertexNormals();
-    decorate(mesh(cape, cloth, 0x74162a), 0);
+    if (look) {
+      mesh(cape,cloth,look.lining);
+    } else decorate(mesh(cape, cloth, 0x74162a), 0);
     const sample = (i) => [
       vertices.getX(i),
       vertices.getY(i),
@@ -605,7 +770,7 @@ export function warrior(f, kind = f ? 'spear' : 'sword') {
     [0.26, -0.311, 0.248],
     [0.28, -0.455, 0.285],
   );
-  const panels = skirt(body, f);
+  const panels = skirt(body, f, look);
   const motion = rigSurfaces(root, [body, spine, ribs], robe, limbs, panels, cape, tail);
   return {
     kind, spine, ribs, neck, motion,
@@ -740,8 +905,15 @@ export function animateWarrior(
   weapon.visible = !seated && !bow;
 }
 
-export function createLoiGiaRig(options, tex) {
-  const hero = warrior(Boolean(options.isFemale), options.weapon);
+export function createClanRig(clan, options, tex) {
+  const design = designs[clan.id];
+  const look = design ? {
+    ...design, id:clan.id, style:clan.outfitStyle,
+    robe:new T.Color(clan.robeColor).getHex(),
+    trim:new T.Color(clan.trimColor).getHex(),
+    hasHat: options.hasHat ?? clan.hasHat,
+  } : null;
+  const hero = warrior(Boolean(options.isFemale), options.weapon, look);
   const { root, body, head, limbs, weapon } = hero;
   root.scale.setScalar(0.96);
   // Each rig owns its material instances. Only texture maps come from the world.
@@ -749,6 +921,11 @@ export function createLoiGiaRig(options, tex) {
   const palette = new Map();
   const round = sphere.clone();
   const fabrics = new Set([ink, cream, red, 0x74162a, 0x861428, 0x272437]);
+  if (look) {
+    fabrics.add(look.robe);
+    fabrics.add(look.sash);
+    fabrics.add(look.lining);
+  }
   root.traverse((node) => {
     if (node.isMesh) {
       if (node.geometry === sphere) node.geometry = round;
@@ -789,6 +966,16 @@ export function createLoiGiaRig(options, tex) {
         } else if (color === skin) {
           material.roughness = 0.67;
           material.emissive.set(0x371815);
+        }
+        if (look) {
+          if (color === gold) {
+            material.color.setHex(look.trim);
+            material.emissive.copy(material.color).multiplyScalar(.16);
+          } else if (color === red || color === 0x249789 || color === 0x65b5ac) {
+            material.color.setHex(look.stone);
+          } else if (color === ink || color === 0x74162a) {
+            material.color.setHex(look.lining);
+          }
         }
         palette.set(key, material);
       }
